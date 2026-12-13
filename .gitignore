@@ -1,15 +1,15 @@
-# macOS und Windows
+# macOS and Windows
 .DS_Store
 Thumbs.db
 
-# Camunda Run selbst nicht einchecken, jeder installiert es lokal
+# Do not commit Camunda Run itself, everyone installs it locally
 camunda-bpm-run-*/
 
-# UiPath: lokale Einstellungen und Build-Ausgaben
+# UiPath: local settings and build output
 **/.local/
 **/.objects/
 **/.screenshots/
 *.nupkg
 
-# Office-Sperrdateien
+# Office lock files
 ~$*
