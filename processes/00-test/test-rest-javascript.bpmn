@@ -7,16 +7,16 @@
                   id="Definitions_Test"
                   targetNamespace="http://wetterwerk.example/team06"
                   exporter="Team06" exporterVersion="1.0">
-  <bpmn:process id="Test_REST_JavaScript" name="Test: REST-Aufruf aus JavaScript" isExecutable="true" camunda:historyTimeToLive="30">
-    <bpmn:startEvent id="Start" name="Test gestartet">
+  <bpmn:process id="Test_REST_JavaScript" name="Test: REST call from JavaScript" isExecutable="true" camunda:historyTimeToLive="30">
+    <bpmn:startEvent id="Start" name="Test started">
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Task_WetterAbrufen" />
-    <bpmn:scriptTask id="Task_WetterAbrufen" name="Wetter für Potsdam abrufen" scriptFormat="javascript">
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Task_FetchWeather" />
+    <bpmn:scriptTask id="Task_FetchWeather" name="Fetch weather for Potsdam" scriptFormat="javascript">
       <bpmn:incoming>Flow_1</bpmn:incoming>
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
       <bpmn:script><![CDATA[
-// Ruft Open-Meteo per HTTP GET auf und speichert die aktuelle Temperatur.
+// Calls Open-Meteo via HTTP GET and stores the current temperature.
 var HttpClient = Java.type('java.net.http.HttpClient');
 var HttpRequest = Java.type('java.net.http.HttpRequest');
 var HttpResponse = Java.type('java.net.http.HttpResponse');
@@ -30,30 +30,30 @@ try {
   var response = client.send(request, HttpResponse.BodyHandlers.ofString());
   var data = JSON.parse(response.body());
   execution.setVariable('httpStatus', String(response.statusCode()));
-  execution.setVariable('temperatur', String(data.current.temperature_2m) + ' °C');
-  execution.setVariable('fehler', 'keiner');
+  execution.setVariable('temperature', String(data.current.temperature_2m) + ' °C');
+  execution.setVariable('error', 'none');
 } catch (e) {
-  execution.setVariable('httpStatus', 'kein Ergebnis');
-  execution.setVariable('temperatur', '-');
-  execution.setVariable('fehler', String(e));
+  execution.setVariable('httpStatus', 'no result');
+  execution.setVariable('temperature', '-');
+  execution.setVariable('error', String(e));
 }
 ]]></bpmn:script>
     </bpmn:scriptTask>
-    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_WetterAbrufen" targetRef="Task_ErgebnisPruefen" />
-    <bpmn:userTask id="Task_ErgebnisPruefen" name="Ergebnis prüfen" camunda:candidateGroups="camunda-admin">
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_FetchWeather" targetRef="Task_CheckResult" />
+    <bpmn:userTask id="Task_CheckResult" name="Check result" camunda:candidateGroups="camunda-admin">
       <bpmn:extensionElements>
         <camunda:formData>
-          <camunda:formField id="httpStatus" label="HTTP-Status" type="string">
+          <camunda:formField id="httpStatus" label="HTTP status" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="temperatur" label="Temperatur Potsdam" type="string">
+          <camunda:formField id="temperature" label="Temperature Potsdam" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="fehler" label="Fehlermeldung" type="string">
+          <camunda:formField id="error" label="Error message" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>
@@ -63,8 +63,8 @@ try {
       <bpmn:incoming>Flow_2</bpmn:incoming>
       <bpmn:outgoing>Flow_3</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ErgebnisPruefen" targetRef="Ende" />
-    <bpmn:endEvent id="Ende" name="Test beendet">
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_CheckResult" targetRef="End" />
+    <bpmn:endEvent id="End" name="Test finished">
       <bpmn:incoming>Flow_3</bpmn:incoming>
     </bpmn:endEvent>
   </bpmn:process>
@@ -74,13 +74,13 @@ try {
         <dc:Bounds x="152" y="102" width="36" height="36" />
         <bpmndi:BPMNLabel><dc:Bounds x="136" y="145" width="68" height="14" /></bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_WetterAbrufen_di" bpmnElement="Task_WetterAbrufen">
+      <bpmndi:BPMNShape id="Task_FetchWeather_di" bpmnElement="Task_FetchWeather">
         <dc:Bounds x="240" y="80" width="120" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ErgebnisPruefen_di" bpmnElement="Task_ErgebnisPruefen">
+      <bpmndi:BPMNShape id="Task_CheckResult_di" bpmnElement="Task_CheckResult">
         <dc:Bounds x="410" y="80" width="120" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Ende_di" bpmnElement="Ende">
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
         <dc:Bounds x="582" y="102" width="36" height="36" />
         <bpmndi:BPMNLabel><dc:Bounds x="568" y="145" width="64" height="14" /></bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
