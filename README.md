@@ -1,99 +1,99 @@
 # Team 06 · WetterWerk Baustoff-Logistik GmbH
 
-Workflow-Projekt im Modul „Modellierung von Anwendungssystemen“ (HTW Berlin, Wintersemester 2026/27).
-Dieses Repository enthält die ausführbaren BPMN-Prozesse, Formulare, Skripte und RPA-Bots für Aufgabe 3 (Implementierung).
+Workflow project for the module "Modellierung von Anwendungssystemen" (HTW Berlin, winter term 2026/27).
+This repository holds the executable BPMN processes, forms, scripts and RPA bots for assignment 3 (implementation).
 
-| Person | Rolle | Prozesse |
+| Person | Role | Processes |
 |---|---|---|
-| Danial Heidari | Projektkoordination | Auftrag, Recruiting, JavaScript-Tasks |
-| Kevin Kruschel | Qualitätssicherung | Wertschöpfung, RPA-Bots |
-| Felix Härle | Dokumentation und Medien | Service und Reklamation |
+| Danial Heidari | Project coordination | Order, Recruiting, JavaScript tasks |
+| Kevin Kruschel | Quality assurance | Value creation, RPA bots |
+| Felix Härle | Documentation and media | Service and complaint |
 
-## Voraussetzungen
+## Requirements
 
-Alle drei nutzen dieselben Versionen, sonst laufen Modelle bei einem und beim anderen nicht.
+All three of us use the same versions. Otherwise a model may run on one machine and fail on another.
 
-| Werkzeug | Version | Prüfen |
+| Tool | Version | Check |
 |---|---|---|
-| Java (JDK) | 17 oder neuer | `java -version` |
-| Camunda 7 Run | 7.23 | Cockpit unter `http://localhost:8080` |
-| Camunda Modeler | 5.x | Hilfe → Über |
-| UiPath Studio (nur Windows, Kevin) | Community | Test-Bot läuft |
+| Java (JDK) | 17 or newer | `java -version` |
+| Camunda 7 Run | 7.23 | Cockpit at `http://localhost:8080` |
+| Camunda Modeler | 5.x | Help → About |
+| UiPath Studio (Windows only, Kevin) | Community | Test bot runs |
 
-## Camunda starten
+## Start Camunda
 
-1. In den entpackten Ordner `camunda-bpm-run-7.23.x` wechseln.
-2. Starten:
-   - Mac und Linux: `./start.sh`
+1. Open the unpacked folder `camunda-bpm-run-7.23.x`.
+2. Start it:
+   - macOS and Linux: `./start.sh`
    - Windows: `start.bat`
-3. Im Browser `http://localhost:8080` öffnen und mit `demo` / `demo` anmelden.
-4. Beenden: im Terminal `Strg + C`.
+3. Open `http://localhost:8080` in the browser and log in with `demo` / `demo`.
+4. To stop it, press `Ctrl + C` in the terminal.
 
-## Ein Modell deployen
+## Deploy a model
 
-1. Die `.bpmn`-Datei im Camunda Modeler öffnen.
-2. Unten links auf das Raketen-Symbol klicken.
-3. Endpoint: `http://localhost:8080/engine-rest`, Authentifizierung: keine.
-4. „Deploy“ klicken. Der Prozess erscheint danach im Cockpit unter „Processes“.
+1. Open the `.bpmn` file in Camunda Modeler.
+2. Click the rocket icon at the bottom left.
+3. Endpoint: `http://localhost:8080/engine-rest`, authentication: none.
+4. Click "Deploy". The process then shows up in Cockpit under "Processes".
 
-## Installation testen (5 Minuten)
+## Test your installation (5 minutes)
 
-Das Testmodell `processes/00-test/test-rest-javascript.bpmn` prüft, ob Camunda läuft und ob ein JavaScript-Task eine REST-Schnittstelle aufrufen kann.
+The test model `processes/00-test/test-rest-javascript.bpmn` checks that Camunda runs and that a JavaScript task can call a REST API.
 
-1. Das Testmodell deployen (siehe oben).
-2. Tasklist öffnen → „Start process“ → „Test: REST-Aufruf aus JavaScript“ → „Start“.
-3. Die Aufgabe „Ergebnis prüfen“ öffnen (gegebenenfalls „Claim“ klicken).
-4. Erwartet: HTTP-Status `200`, eine Temperatur für Potsdam, Fehlermeldung `keiner`.
+1. Deploy the test model (see above).
+2. Open Tasklist → "Start process" → "Test: REST call from JavaScript" → "Start".
+3. Open the task "Check result" (click "Claim" if needed).
+4. Expected: HTTP status `200`, a temperature for Potsdam, error message `none`.
 
-Steht dort `kein Ergebnis`, zeigt das Feld „Fehlermeldung“ den Grund, zum Beispiel keine Internetverbindung.
+If it shows `no result`, the field "Error message" tells you why, for example no internet connection.
 
-## Ordnerstruktur
+## Folder structure
 
 ```
 processes/
-  00-test/                Testmodell für die Installation
-  auftrag/                Auftrag mit Subprozess Bonitätsprüfung (Danial)
-  wertschoepfung/         Wertschöpfung mit Subprozess Lieferung planen (Kevin)
-  service-reklamation/    Service und Reklamation (Felix)
-  recruiting/             Recruiting (Danial)
-forms/                    Formulare, ein Unterordner je Prozess
-scripts/                  längere JavaScript-Skripte, Dateiname = Task-ID
-rpa/                      UiPath-Projekte der drei Bots (Kevin)
-docs/                     Entwicklerdokumentation, Screenshots, Testprotokolle
+  00-test/              test model for the installation
+  order/                Order with sub-process Credit check (Danial)
+  value-creation/       Value creation with sub-process Plan delivery (Kevin)
+  service-complaint/    Service and complaint (Felix)
+  recruiting/           Recruiting (Danial)
+forms/                  forms, one sub-folder per process
+scripts/                longer JavaScript scripts, file name = task ID
+rpa/                    UiPath projects of the three bots (Kevin)
+docs/                   developer documentation, screenshots, test reports
 ```
 
-## Regeln für alle
+## Conventions
 
-- **Prozess-IDs:** `Prozess_Auftrag`, `Prozess_Wertschoepfung`, `Prozess_Reklamation`, `Prozess_Recruiting`. Keine Leerzeichen, keine Umlaute.
-- **Task-Namen:** Objekt + Verb, genau ein Verb, zum Beispiel „Bonität prüfen“, „Lieferschein erstellen“.
-- **Task-IDs:** `Task_` + Kurzname, zum Beispiel `Task_BonitaetPruefen`.
-- **Variablen:** camelCase ohne Umlaute, zum Beispiel `kundenNummer`, `lieferDatum`.
-- **History:** Jeder Prozess bekommt `historyTimeToLive` (zum Beispiel 30 Tage), sonst lehnt Camunda das Deployment ab.
-- **REST-Aufrufe:** immer mit Zeitlimit (10 Sekunden) und `try/catch`, damit ein langsamer Dienst den Prozess nicht blockiert.
+- **Process IDs:** `Process_Order`, `Process_ValueCreation`, `Process_Complaint`, `Process_Recruiting`. No spaces, no special characters.
+- **Task names:** object + verb, exactly one verb, for example "Check credit", "Create delivery note".
+- **Task IDs:** `Task_` + short name, for example `Task_CheckCredit`.
+- **Variables:** camelCase in English, for example `customerNumber`, `deliveryDate`.
+- **History:** every process gets a `historyTimeToLive` (for example 30 days), otherwise Camunda rejects the deployment.
+- **REST calls:** always with a timeout (10 seconds) and `try/catch`, so a slow service cannot block the process.
 
-## Online-Dienste
+## Online services
 
-| Dienst | Zweck | Prozess |
+| Service | Purpose | Process |
 |---|---|---|
-| GitHub (Rohdatei) | Preisliste als JSON | Auftrag |
-| OSRM | Strecke und Fahrzeit | Auftrag, Wertschöpfung |
-| Open-Meteo | Wettervorhersage und vergangene Wetterdaten | Wertschöpfung, Reklamation |
-| Autobahn-API | Stau, Baustellen, Sperrungen | Wertschöpfung |
+| GitHub (raw file) | Price list as JSON | Order |
+| OSRM | Route and travel time | Order, Value creation |
+| Open-Meteo | Weather forecast and historical weather | Value creation, Complaint |
+| Autobahn API | Traffic jams, roadworks, closures | Value creation |
 
-Alle vier Dienste sind kostenlos und brauchen keinen API-Schlüssel.
+All four services are free and need no API key.
 
-## Arbeitsweise mit Git
+## Working with Git
 
-1. Vor dem Arbeiten: `git pull`
-2. Nur in den eigenen Ordnern arbeiten. Wer ein fremdes Modell ändern muss, spricht sich vorher ab.
-3. Nach dem Arbeiten: `git add .`, `git commit -m "Auftrag: Subprozess Bonität ergänzt"`, `git push`
-4. Fertige Arbeit in Trello nach „Completed“ schieben. Kevin prüft in „Testing“.
+1. Before you start: `git pull`
+2. Work in your own folders only. If you need to change someone else's model, talk to them first.
+3. When you are done: `git add .`, `git commit -m "Order: add credit check sub-process"`, `git push`
+4. Move finished work to "Completed" in Trello. Kevin reviews it in "Testing".
 
-## Häufige Probleme
+## Troubleshooting
 
-| Problem | Lösung |
+| Problem | Solution |
 |---|---|
-| Port 8080 belegt | Anderes Programm beenden oder in `configuration/default.yml` den Port ändern |
-| Deployment abgelehnt: historyTimeToLive | Im Modeler beim Prozess „History cleanup → Time to live“ setzen |
-| Aufgabe in der Tasklist nicht sichtbar | Filter „All Tasks“ wählen oder die Aufgabe per „Claim“ übernehmen |
-| JavaScript-Task schlägt fehl | Variable `fehler` im Cockpit ansehen, Internetverbindung prüfen |
+| Port 8080 is in use | Stop the other program or change the port in `configuration/default.yml` |
+| Deployment rejected: historyTimeToLive | In Modeler, select the process and set "History cleanup → Time to live" |
+| Task not visible in Tasklist | Choose the filter "All Tasks" or claim the task |
+| JavaScript task fails | Check the variable `error` in Cockpit and your internet connection |
