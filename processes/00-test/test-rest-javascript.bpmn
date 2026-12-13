@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  id="Definitions_Test"
+                  targetNamespace="http://wetterwerk.example/team06"
+                  exporter="Team06" exporterVersion="1.0">
+  <bpmn:process id="Test_REST_JavaScript" name="Test: REST-Aufruf aus JavaScript" isExecutable="true" camunda:historyTimeToLive="30">
+    <bpmn:startEvent id="Start" name="Test gestartet">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Task_WetterAbrufen" />
+    <bpmn:scriptTask id="Task_WetterAbrufen" name="Wetter für Potsdam abrufen" scriptFormat="javascript">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:script><![CDATA[
+// Ruft Open-Meteo per HTTP GET auf und speichert die aktuelle Temperatur.
+var HttpClient = Java.type('java.net.http.HttpClient');
+var HttpRequest = Java.type('java.net.http.HttpRequest');
+var HttpResponse = Java.type('java.net.http.HttpResponse');
+var URI = Java.type('java.net.URI');
+var Duration = Java.type('java.time.Duration');
+
+var url = 'https://api.open-meteo.com/v1/forecast?latitude=52.40&longitude=13.06&current=temperature_2m';
+try {
+  var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+  var request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10)).GET().build();
+  var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+  var data = JSON.parse(response.body());
+  execution.setVariable('httpStatus', String(response.statusCode()));
+  execution.setVariable('temperatur', String(data.current.temperature_2m) + ' °C');
+  execution.setVariable('fehler', 'keiner');
+} catch (e) {
+  execution.setVariable('httpStatus', 'kein Ergebnis');
+  execution.setVariable('temperatur', '-');
+  execution.setVariable('fehler', String(e));
+}
+]]></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_WetterAbrufen" targetRef="Task_ErgebnisPruefen" />
+    <bpmn:userTask id="Task_ErgebnisPruefen" name="Ergebnis prüfen" camunda:candidateGroups="camunda-admin">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="httpStatus" label="HTTP-Status" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="temperatur" label="Temperatur Potsdam" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="fehler" label="Fehlermeldung" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ErgebnisPruefen" targetRef="Ende" />
+    <bpmn:endEvent id="Ende" name="Test beendet">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Test">
+    <bpmndi:BPMNPlane id="Plane_Test" bpmnElement="Test_REST_JavaScript">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="136" y="145" width="68" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_WetterAbrufen_di" bpmnElement="Task_WetterAbrufen">
+        <dc:Bounds x="240" y="80" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ErgebnisPruefen_di" bpmnElement="Task_ErgebnisPruefen">
+        <dc:Bounds x="410" y="80" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ende_di" bpmnElement="Ende">
+        <dc:Bounds x="582" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="568" y="145" width="64" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="360" y="120" />
+        <di:waypoint x="410" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="530" y="120" />
+        <di:waypoint x="582" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
