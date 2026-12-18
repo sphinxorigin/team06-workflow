@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_CreditCheck" targetNamespace="http://wetterwerk.example/team06" exporter="Team06" exporterVersion="1.0">
+<bpmn:collaboration id="Collaboration_CreditCheck"><bpmn:participant id="Participant_CreditCheck" name="WetterWerk Baustoff-Logistik GmbH: Bonitätsprüfung (Teilprozess)" processRef="Process_CreditCheck" /></bpmn:collaboration>
+<bpmn:process id="Process_CreditCheck" name="Bonitätsprüfung (Teilprozess)" isExecutable="true" camunda:historyTimeToLive="30">
+<bpmn:laneSet id="LaneSet_Credit"><bpmn:lane id="Lane_CreditSystem" name="Workflow-System"><bpmn:flowNodeRef>Start_CreditCheck</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_ReadCreditLimit</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_GetOpenInvoices</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_AddOrderValue</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CompareLimit</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_LimitExceeded</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_Merge</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SaveResult</bpmn:flowNodeRef><bpmn:flowNodeRef>End_CreditCheck</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="Lane_Accounting" name="Buchhaltung"><bpmn:flowNodeRef>Task_SpecialApproval</bpmn:flowNodeRef></bpmn:lane></bpmn:laneSet>
+<bpmn:startEvent id="Start_CreditCheck" name="Bonitätsprüfung angefordert"><bpmn:outgoing>Flow_c1</bpmn:outgoing></bpmn:startEvent>
+<bpmn:userTask id="Task_ReadCreditLimit" name="Kreditlimit aus Finanztabelle lesen" camunda:candidateGroups="camunda-admin"><bpmn:documentation>Wird von Software-Roboter 3 (UiPath) über die Tasklist erledigt. Zum Testen kann das Kreditlimit von Hand eingetragen werden.</bpmn:documentation><bpmn:extensionElements><camunda:formData><camunda:formField id="customerNumber" label="Kundennummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="creditLimit" label="Kreditlimit laut Finanztabelle (EUR)" type="long"><camunda:validation><camunda:constraint name="required" /><camunda:constraint name="min" config="0" /></camunda:validation></camunda:formField></camunda:formData></bpmn:extensionElements><bpmn:incoming>Flow_c1</bpmn:incoming><bpmn:outgoing>Flow_c2</bpmn:outgoing></bpmn:userTask>
+<bpmn:scriptTask id="Task_GetOpenInvoices" name="Offene Rechnungen ermitteln" scriptFormat="javascript"><bpmn:incoming>Flow_c2</bpmn:incoming><bpmn:outgoing>Flow_c3</bpmn:outgoing><bpmn:script><![CDATA[
+// Task_GetOpenInvoices: open invoices of the customer.
+// Demo data until the accounting system is connected (customer number -> open amount in EUR).
+var OPEN_INVOICES = { '100234': 4200.00, '100235': 0, '100236': 18500.00, '100237': 950.50 };
+var customer = String(execution.getVariable('customerNumber'));
+var open = OPEN_INVOICES.hasOwnProperty(customer) ? OPEN_INVOICES[customer] : 0;
+execution.setVariable('openInvoices', open);
+]]></bpmn:script></bpmn:scriptTask>
+<bpmn:scriptTask id="Task_AddOrderValue" name="Auftragswert zu offenen Rechnungen addieren" scriptFormat="javascript"><bpmn:incoming>Flow_c3</bpmn:incoming><bpmn:outgoing>Flow_c4</bpmn:outgoing><bpmn:script><![CDATA[
+// Task_AddOrderValue: open invoices + new order value = total exposure
+var exposure = Math.round((Number(execution.getVariable('openInvoices')) + Number(execution.getVariable('orderValue'))) * 100) / 100;
+execution.setVariable('totalExposure', exposure);
+]]></bpmn:script></bpmn:scriptTask>
+<bpmn:scriptTask id="Task_CompareLimit" name="Summe mit Kreditlimit vergleichen" scriptFormat="javascript"><bpmn:incoming>Flow_c4</bpmn:incoming><bpmn:outgoing>Flow_c5</bpmn:outgoing><bpmn:script><![CDATA[
+// Task_CompareLimit: is the credit limit exceeded?
+function euro(x) { return (Math.round(x * 100) / 100).toFixed(2).replace('.', ',') + ' EUR'; }
+var exposure = Number(execution.getVariable('totalExposure'));
+var limit = Number(execution.getVariable('creditLimit'));
+execution.setVariable('limitExceeded', exposure > limit);
+execution.setVariable('creditSummary', 'Offene Rechnungen ' + euro(Number(execution.getVariable('openInvoices')))
+  + ' + Auftrag ' + euro(Number(execution.getVariable('orderValue'))) + ' = ' + euro(exposure)
+  + ' bei Kreditlimit ' + euro(limit) + (exposure > limit ? ' (UEBERSCHRITTEN)' : ' (eingehalten)'));
+]]></bpmn:script></bpmn:scriptTask>
+<bpmn:exclusiveGateway id="Gateway_LimitExceeded" name="Kreditlimit überschritten?"><bpmn:incoming>Flow_c5</bpmn:incoming><bpmn:outgoing>Flow_c6</bpmn:outgoing><bpmn:outgoing>Flow_c7</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="Task_SpecialApproval" name="Fall prüfen und Sonderfreigabe entscheiden" camunda:candidateGroups="camunda-admin"><bpmn:extensionElements><camunda:formData><camunda:formField id="customerNumber" label="Kundennummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="creditSummary" label="Prüfergebnis" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="specialApproval" label="Sonderfreigabe erteilen" type="boolean"></camunda:formField><camunda:formField id="approvalComment" label="Begründung" type="string"><camunda:validation><camunda:constraint name="required" /><camunda:constraint name="minlength" config="3" /></camunda:validation></camunda:formField></camunda:formData></bpmn:extensionElements><bpmn:incoming>Flow_c7</bpmn:incoming><bpmn:outgoing>Flow_c8</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="Gateway_Merge"><bpmn:incoming>Flow_c6</bpmn:incoming><bpmn:incoming>Flow_c8</bpmn:incoming><bpmn:outgoing>Flow_c9</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:scriptTask id="Task_SaveResult" name="Ergebnis speichern und zurückgeben" scriptFormat="javascript"><bpmn:incoming>Flow_c9</bpmn:incoming><bpmn:outgoing>Flow_c10</bpmn:outgoing><bpmn:script><![CDATA[
+// Task_SaveResult: store the result and hand it back to the order process
+var exceeded = execution.getVariable('limitExceeded') === true;
+var special = execution.getVariable('specialApproval') === true;
+var approved = !exceeded || special;
+var reason = !exceeded ? 'Kreditlimit eingehalten' : (special ? 'Sonderfreigabe durch Buchhaltung' : 'Kreditlimit ueberschritten, keine Sonderfreigabe');
+execution.setVariable('creditApproved', approved);
+execution.setVariable('creditCheckResult', (approved ? 'Freigegeben: ' : 'Abgelehnt: ') + reason);
+execution.setVariable('creditCheckedAt', new (Java.type('java.util.Date'))());
+]]></bpmn:script></bpmn:scriptTask>
+<bpmn:endEvent id="End_CreditCheck" name="Bonitätsprüfung abgeschlossen"><bpmn:incoming>Flow_c10</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="Flow_c1" sourceRef="Start_CreditCheck" targetRef="Task_ReadCreditLimit" />
+<bpmn:sequenceFlow id="Flow_c2" sourceRef="Task_ReadCreditLimit" targetRef="Task_GetOpenInvoices" />
+<bpmn:sequenceFlow id="Flow_c3" sourceRef="Task_GetOpenInvoices" targetRef="Task_AddOrderValue" />
+<bpmn:sequenceFlow id="Flow_c4" sourceRef="Task_AddOrderValue" targetRef="Task_CompareLimit" />
+<bpmn:sequenceFlow id="Flow_c5" sourceRef="Task_CompareLimit" targetRef="Gateway_LimitExceeded" />
+<bpmn:sequenceFlow id="Flow_c6" name="nein" sourceRef="Gateway_LimitExceeded" targetRef="Gateway_Merge"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!limitExceeded}</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="Flow_c7" name="ja" sourceRef="Gateway_LimitExceeded" targetRef="Task_SpecialApproval"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${limitExceeded}</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="Flow_c8" sourceRef="Task_SpecialApproval" targetRef="Gateway_Merge" />
+<bpmn:sequenceFlow id="Flow_c9" sourceRef="Gateway_Merge" targetRef="Task_SaveResult" />
+<bpmn:sequenceFlow id="Flow_c10" sourceRef="Task_SaveResult" targetRef="End_CreditCheck" />
+</bpmn:process>
+<bpmndi:BPMNDiagram id="Diagram_Collaboration_CreditCheck"><bpmndi:BPMNPlane id="Plane_Collaboration_CreditCheck" bpmnElement="Collaboration_CreditCheck">
+<bpmndi:BPMNShape id="Participant_CreditCheck_di" bpmnElement="Participant_CreditCheck" isHorizontal="true"><dc:Bounds x="150" y="80" width="1320" height="380" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_CreditSystem_di" bpmnElement="Lane_CreditSystem" isHorizontal="true"><dc:Bounds x="180" y="80" width="1290" height="200" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_Accounting_di" bpmnElement="Lane_Accounting" isHorizontal="true"><dc:Bounds x="180" y="280" width="1290" height="180" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Start_CreditCheck_di" bpmnElement="Start_CreditCheck"><dc:Bounds x="232" y="162" width="36" height="36" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Task_ReadCreditLimit_di" bpmnElement="Task_ReadCreditLimit"><dc:Bounds x="300" y="140" width="120" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Task_GetOpenInvoices_di" bpmnElement="Task_GetOpenInvoices"><dc:Bounds x="460" y="140" width="120" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Task_AddOrderValue_di" bpmnElement="Task_AddOrderValue"><dc:Bounds x="620" y="140" width="120" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Task_CompareLimit_di" bpmnElement="Task_CompareLimit"><dc:Bounds x="780" y="140" width="120" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Gateway_LimitExceeded_di" bpmnElement="Gateway_LimitExceeded" isMarkerVisible="true"><dc:Bounds x="940" y="155" width="50" height="50" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Task_SpecialApproval_di" bpmnElement="Task_SpecialApproval"><dc:Bounds x="905" y="320" width="120" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Gateway_Merge_di" bpmnElement="Gateway_Merge" isMarkerVisible="true"><dc:Bounds x="1100" y="155" width="50" height="50" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Task_SaveResult_di" bpmnElement="Task_SaveResult"><dc:Bounds x="1200" y="140" width="120" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="End_CreditCheck_di" bpmnElement="End_CreditCheck"><dc:Bounds x="1372" y="162" width="36" height="36" /></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="Flow_c1_di" bpmnElement="Flow_c1"><di:waypoint x="268" y="180" /><di:waypoint x="300" y="180" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c2_di" bpmnElement="Flow_c2"><di:waypoint x="420" y="180" /><di:waypoint x="460" y="180" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c3_di" bpmnElement="Flow_c3"><di:waypoint x="580" y="180" /><di:waypoint x="620" y="180" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c4_di" bpmnElement="Flow_c4"><di:waypoint x="740" y="180" /><di:waypoint x="780" y="180" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c5_di" bpmnElement="Flow_c5"><di:waypoint x="900" y="180" /><di:waypoint x="940" y="180" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c6_di" bpmnElement="Flow_c6"><di:waypoint x="990" y="180" /><di:waypoint x="1100" y="180" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c7_di" bpmnElement="Flow_c7"><di:waypoint x="965" y="205" /><di:waypoint x="965" y="320" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c8_di" bpmnElement="Flow_c8"><di:waypoint x="1025" y="360" /><di:waypoint x="1125" y="360" /><di:waypoint x="1125" y="205" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c9_di" bpmnElement="Flow_c9"><di:waypoint x="1150" y="180" /><di:waypoint x="1200" y="180" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_c10_di" bpmnElement="Flow_c10"><di:waypoint x="1320" y="180" /><di:waypoint x="1372" y="180" /></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>
