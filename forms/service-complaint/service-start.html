@@ -1,0 +1,125 @@
+<form role="form" name="serviceStart">
+  <h3>Reklamation erfassen</h3>
+  <p>Erfassen Sie die Reklamation eines Kunden. Alle Angaben mit * sind Pflicht.</p>
+
+  <div class="form-group">
+    <label for="orderNumber">Auftragsnummer *</label>
+    <input id="orderNumber" name="orderNumber" class="form-control" cam-variable-name="orderNumber" cam-variable-type="String" required pattern="A-\d{6}">
+    <p class="help-block">Format A-123456</p>
+    <p class="help-block" id="lookupInfo"></p>
+  </div>
+  <div class="form-group">
+    <label for="customerSalutation">Anrede *</label>
+    <select id="customerSalutation" name="customerSalutation" class="form-control" cam-variable-name="customerSalutation" cam-variable-type="String" required>
+      <option value="">Bitte wählen</option>
+      <option>Frau</option>
+      <option>Herr</option>
+      <option>Ohne Anrede</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="customerName">Name des Kunden *</label>
+    <input id="customerName" name="customerName" class="form-control" cam-variable-name="customerName" cam-variable-type="String" required maxlength="100">
+    <p class="help-block">Nachname oder Firmenname, z. B. Krause</p>
+  </div>
+  <div class="form-group">
+    <label for="customerEmail">E-Mail des Kunden *</label>
+    <input type="email" id="customerEmail" name="customerEmail" class="form-control" cam-variable-name="customerEmail" cam-variable-type="String" required>
+    <p class="help-block">z. B. name@firma.de</p>
+  </div>
+  <div class="form-group">
+    <label for="articleDescription">Betroffene Artikel *</label>
+    <input id="articleDescription" name="articleDescription" class="form-control" cam-variable-name="articleDescription" cam-variable-type="String" required maxlength="200">
+    <p class="help-block">bis 200 Zeichen, z. B. Gipskarton</p>
+  </div>
+  <div class="form-group">
+    <label for="quantity">Betroffene Menge *</label>
+    <input type="number" id="quantity" name="quantity" class="form-control" cam-variable-name="quantity" cam-variable-type="Long" required min="1" step="1">
+    <p class="help-block">mindestens 1</p>
+  </div>
+  <div class="form-group">
+    <label for="complaintType">Art des Schadens *</label>
+    <select id="complaintType" name="complaintType" class="form-control" cam-variable-name="complaintType" cam-variable-type="String" required>
+      <option value="">Bitte wählen</option>
+      <option>Transportschaden</option>
+      <option>Falschlieferung</option>
+      <option>Mengenabweichung</option>
+      <option>Witterungsschaden</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="description">Beschreibung des Problems *</label>
+    <textarea id="description" name="description" class="form-control" rows="3" cam-variable-name="description" cam-variable-type="String" required minlength="10" maxlength="1000"></textarea>
+    <p class="help-block">10 bis 1000 Zeichen</p>
+  </div>
+  <div class="form-group">
+    <label for="deliveryDateInput">Lieferdatum *</label>
+    <input type="date" id="deliveryDateInput" name="deliveryDateInput" class="form-control" required ng-model="lieferdatum">
+  </div>
+  <div class="form-group">
+    <label for="deliveryPostalCode">Postleitzahl des Lieferorts *</label>
+    <input id="deliveryPostalCode" name="deliveryPostalCode" class="form-control" cam-variable-name="deliveryPostalCode" cam-variable-type="String" required pattern="\d{5}" maxlength="5">
+    <p class="help-block">5 Ziffern, z. B. 14467</p>
+  </div>
+
+  <fieldset>
+    <legend>Fotos des Schadens</legend>
+    <p class="help-block">Am Handy: Foto aufnehmen, aus der Galerie oder aus Dateien wählen. Am Rechner: Bilddatei wählen. Je Foto höchstens 10 MB.</p>
+    <div class="form-group">
+      <label for="damagePhoto1">Foto 1</label>
+      <input type="file" id="damagePhoto1" accept="image/*" cam-variable-name="damagePhoto1" cam-variable-type="File" cam-max-filesize="10000000">
+    </div>
+    <div class="form-group">
+      <label for="damagePhoto2">Foto 2</label>
+      <input type="file" id="damagePhoto2" accept="image/*" cam-variable-name="damagePhoto2" cam-variable-type="File" cam-max-filesize="10000000">
+    </div>
+    <div class="form-group">
+      <label for="damagePhoto3">Foto 3</label>
+      <input type="file" id="damagePhoto3" accept="image/*" cam-variable-name="damagePhoto3" cam-variable-type="File" cam-max-filesize="10000000">
+    </div>
+  </fieldset>
+
+  <div class="form-group">
+    <label for="desiredSolution">Wunsch des Kunden *</label>
+    <select id="desiredSolution" name="desiredSolution" class="form-control" cam-variable-name="desiredSolution" cam-variable-type="String" required>
+      <option value="">Bitte wählen</option>
+      <option>Ersatzlieferung</option>
+      <option>Gutschrift</option>
+    </select>
+  </div>
+
+  <script cam-script type="text/form-script">
+    // Auftragsnummer bekannt? Dann Name, Anrede und E-Mail aus dem Auftragsprozess übernehmen.
+    camForm.formElement.find('#orderNumber').on('change', function () {
+      var nr = this.value.trim();
+      var info = camForm.formElement.find('#lookupInfo');
+      if (!/^A-\d{6}$/.test(nr)) { info.text(''); return; }
+      var base = '/engine-rest/history/variable-instance?';
+      var get = function (query) { return fetch(base + query).then(function (r) { return r.json(); }); };
+      get('variableName=orderNumber&variableValue=' + encodeURIComponent(nr)).then(function (hits) {
+        var hit = hits.filter(function (h) { return h.processDefinitionKey === 'Process_Order'; })[0];
+        if (!hit && info.data('filled')) {
+          // vorher übernommene Daten eines anderen Auftrags entfernen
+          ['customerSalutation', 'customerName', 'customerEmail'].forEach(function (n) { camForm.formElement.find('#' + n).val('').trigger('input').trigger('change'); });
+          info.data('filled', false);
+        }
+        if (!hit) { info.text('Kein Auftrag zu dieser Nummer gefunden. Bitte Angaben von Hand eintragen.'); return; }
+        return get('processInstanceIdIn=' + hit.processInstanceId).then(function (vars) {
+          ['customerSalutation', 'customerName', 'customerEmail'].forEach(function (n) {
+            var v = vars.filter(function (x) { return x.name === n; })[0];
+            if (v) { camForm.formElement.find('#' + n).val(v.value).trigger('input').trigger('change'); }
+          });
+          info.text('Daten aus dem Auftrag übernommen. Bitte prüfen.'); info.data('filled', true);
+        });
+      }).catch(function () { info.text('Auftragsdaten nicht abrufbar. Bitte von Hand eintragen.'); });
+    });
+
+    // Das Datumsfeld liefert nur JJJJ-MM-TT, Camunda erwartet Datum mit Uhrzeit.
+    camForm.on('submit', function () {
+      var iso = camForm.formElement.find('#deliveryDateInput').val();
+      if (iso) {
+        camForm.variableManager.createVariable({ name: 'deliveryDate', type: 'Date', value: iso + 'T00:00:00' });
+      }
+    });
+  </script>
+</form>

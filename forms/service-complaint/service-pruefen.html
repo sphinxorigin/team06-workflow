@@ -1,0 +1,53 @@
+<form role="form" name="servicePruefen">
+  <h3>Reklamation prüfen</h3>
+  <p>Prüfen Sie die Fotos, den Lieferschein und die Wetterdaten. Entscheiden Sie, ob die Reklamation berechtigt ist. Begründen Sie die Entscheidung.</p>
+
+  <div class="form-group"><label>Auftragsnummer</label><input class="form-control" cam-variable-name="orderNumber" cam-variable-type="String" readonly></div>
+  <div class="form-group"><label>Name des Kunden</label><input class="form-control" cam-variable-name="customerName" cam-variable-type="String" readonly></div>
+  <div class="form-group"><label>Betroffene Artikel</label><input class="form-control" cam-variable-name="articleDescription" cam-variable-type="String" readonly></div>
+  <div class="form-group"><label>Betroffene Menge</label><input class="form-control" cam-variable-name="quantity" cam-variable-type="Long" readonly></div>
+  <div class="form-group"><label>Art des Schadens</label><input class="form-control" cam-variable-name="complaintType" cam-variable-type="String" readonly></div>
+  <div class="form-group"><label>Beschreibung des Problems</label><textarea class="form-control" rows="3" cam-variable-name="description" cam-variable-type="String" readonly></textarea></div>
+
+  <div class="form-group">
+    <label>Fotos des Schadens</label>
+    <div id="photos"><p id="noPhotos">Es wurden keine Fotos hochgeladen.</p></div>
+  </div>
+
+  <div class="form-group"><label>Nummer des Lieferscheins</label><input class="form-control" cam-variable-name="deliveryNoteNumber" cam-variable-type="String" readonly></div>
+  <div class="form-group"><label>Wunsch des Kunden</label><input class="form-control" cam-variable-name="desiredSolution" cam-variable-type="String" readonly></div>
+  <div class="form-group"><label>Wetter zum Liefertag</label><textarea class="form-control" rows="3" cam-variable-name="weatherSummary" cam-variable-type="String" readonly></textarea></div>
+
+  <div class="checkbox">
+    <label><input type="checkbox" cam-variable-name="complaintJustified" cam-variable-type="Boolean"> Reklamation ist berechtigt</label>
+  </div>
+  <div class="form-group">
+    <label for="resolution">Lösung bei berechtigter Reklamation</label>
+    <select id="resolution" class="form-control" cam-variable-name="resolution" cam-variable-type="String">
+      <option>Gutschrift</option>
+      <option>Ersatzlieferung</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="decisionNote">Begründung der Entscheidung *</label>
+    <textarea id="decisionNote" name="decisionNote" class="form-control" rows="2" cam-variable-name="decisionNote" cam-variable-type="String" required></textarea>
+  </div>
+
+  <script cam-script type="text/form-script">
+    var names = ['damagePhoto1', 'damagePhoto2', 'damagePhoto3'];
+    camForm.on('form-loaded', function () {
+      names.forEach(function (n) { camForm.variableManager.fetchVariable(n); });
+    });
+    camForm.on('variables-fetched', function () {
+      var box = camForm.formElement.find('#photos');
+      names.forEach(function (n, i) {
+        var v = camForm.variableManager.variable(n);
+        // Leere Upload-Felder speichert Camunda als Datei ohne Namen
+        if (!v || !v.valueInfo || !v.valueInfo.filename) { return; }
+        var url = '/engine-rest/task/' + camForm.taskId + '/variables/' + n + '/data';
+        box.find('#noPhotos').remove();
+        box.append('<p><a href="' + url + '" target="_blank"><img src="' + url + '" alt="Foto ' + (i + 1) + ' des Schadens" style="max-width:100%;max-height:220px"></a></p>');
+      });
+    });
+  </script>
+</form>

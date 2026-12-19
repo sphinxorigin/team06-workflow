@@ -1,0 +1,743 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_Wert" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0">
+  <bpmn:collaboration id="Collaboration_Wert">
+    <bpmn:participant id="Participant_Wert" name="WetterWerk Baustoff-Logistik GmbH: Wertschöpfung (Kommissionierung und Lieferung)" processRef="Process_ValueCreation" />
+    <bpmn:participant id="Participant_Planen" name="WetterWerk Baustoff-Logistik GmbH: Lieferung planen (Teilprozess)" processRef="Process_PlanDelivery" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_ValueCreation" name="Wertschöpfung" isExecutable="true" camunda:historyTimeToLive="30">
+    <bpmn:laneSet id="LaneSet_Wert">
+      <bpmn:lane id="Lane_Dispo" name="Disposition"><bpmn:flowNodeRef>Start_DeliveryOrder</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Lager" name="Lager"><bpmn:flowNodeRef>Task_CheckStock</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_Vorrat</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Reorder</bpmn:flowNodeRef><bpmn:flowNodeRef>GWM</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_PickGoods</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Fahrer" name="Fahrer"><bpmn:flowNodeRef>Task_Deliver</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_ConfirmDelivery</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Workflow-System"><bpmn:flowNodeRef>Call_PlanDelivery</bpmn:flowNodeRef><bpmn:flowNodeRef>End</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_DeliveryOrder" name="Lieferauftrag gestartet">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="customerEmail" label="E-Mail des Kunden" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="material" label="Material" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+            </camunda:validation>
+            <camunda:value id="cement" name="Zement" />
+            <camunda:value id="plaster_mortar" name="Putz und Mörtel" />
+            <camunda:value id="plasterboard" name="Gipskarton" />
+            <camunda:value id="insulation" name="Dämmstoffe" />
+            <camunda:value id="bricks" name="Mauersteine" />
+            <camunda:value id="timber" name="Holz" />
+          </camunda:formField>
+          <camunda:formField id="quantity" label="Menge" type="long">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+              <camunda:constraint name="min" config="1" />
+              <camunda:constraint name="max" config="10000" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryAddress" label="Lieferadresse" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+              <camunda:constraint name="minlength" config="5" />
+              <camunda:constraint name="maxlength" config="200" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="desiredDate" label="Wunschtermin" type="date">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="weatherSensitive" label="Ware ist witterungsempfindlich" type="boolean" defaultValue="false" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>F1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_CheckStock" name="Artikelbestand im Lager prüfen" camunda:candidateGroups="camunda-admin">
+      <bpmn:documentation>Prüfen Sie, ob alle Artikel des Auftrags im Lager vorrätig sind.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="material" label="Material" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="quantity" label="Menge" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="allInStock" label="Alle Artikel sind vorrätig" type="boolean" defaultValue="false" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F1</bpmn:incoming>
+      <bpmn:outgoing>F2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_Vorrat" name="Alle Artikel vorrätig?">
+      <bpmn:incoming>F2</bpmn:incoming>
+      <bpmn:outgoing>F3</bpmn:outgoing>
+      <bpmn:outgoing>F4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_Reorder" name="Fehlende Ware beim Großhandel nachbestellen und Wareneingang abwarten" camunda:candidateGroups="camunda-admin">
+      <bpmn:documentation>Bestellen Sie die fehlende Ware beim Großhandel nach und warten Sie den Wareneingang ab.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="material" label="Material" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="quantity" label="Menge" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="goodsReceived" label="Ware ist eingegangen" type="boolean" defaultValue="false" />
+          <camunda:formField id="reorderNote" label="Hinweis zur Nachbestellung" type="string">
+            <camunda:validation>
+              <camunda:constraint name="maxlength" config="500" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F4</bpmn:incoming>
+      <bpmn:outgoing>F5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GWM">
+      <bpmn:incoming>F3</bpmn:incoming>
+      <bpmn:incoming>F5</bpmn:incoming>
+      <bpmn:outgoing>F6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="Call_PlanDelivery" name="Lieferung planen" calledElement="Process_PlanDelivery">
+      <bpmn:extensionElements>
+        <camunda:in source="orderNumber" target="orderNumber" />
+        <camunda:in source="customerEmail" target="customerEmail" />
+        <camunda:in source="material" target="material" />
+        <camunda:in source="quantity" target="quantity" />
+        <camunda:in source="deliveryAddress" target="deliveryAddress" />
+        <camunda:in source="desiredDate" target="desiredDate" />
+        <camunda:in source="simulateBadWeather" target="simulateBadWeather" />
+        <camunda:in source="simulateJam" target="simulateJam" />
+        <camunda:out source="deliveryWindow" target="deliveryWindow" />
+        <camunda:out source="deliveryDateFinal" target="deliveryDateFinal" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>F6</bpmn:incoming>
+      <bpmn:outgoing>F7</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:userTask id="Task_PickGoods" name="Ware kommissionieren" camunda:candidateGroups="camunda-admin">
+      <bpmn:documentation>Stellen Sie die Ware für die Lieferung zusammen.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="material" label="Material" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="quantity" label="Menge" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryDateFinal" label="Liefertag" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryWindow" label="Lieferfenster" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="pickingNote" label="Hinweis zur Kommissionierung" type="string">
+            <camunda:validation>
+              <camunda:constraint name="maxlength" config="500" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F7</bpmn:incoming>
+      <bpmn:outgoing>F8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_Deliver" name="Ware ausliefern und Empfang quittieren lassen" camunda:candidateGroups="camunda-admin">
+      <bpmn:documentation>Liefern Sie die Ware an der Lieferadresse aus und lassen Sie den Empfang quittieren.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryAddress" label="Lieferadresse" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryDateFinal" label="Liefertag" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryWindow" label="Lieferfenster" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="receivedBy" label="Name des Empfängers" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F8</bpmn:incoming>
+      <bpmn:outgoing>F9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ConfirmDelivery" name="Auslieferung im System bestätigen" camunda:candidateGroups="camunda-admin">
+      <bpmn:documentation>Bestätigen Sie die Auslieferung im System.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="receivedBy" label="Name des Empfängers" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryNote" label="Hinweis zur Auslieferung" type="string">
+            <camunda:validation>
+              <camunda:constraint name="maxlength" config="500" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F9</bpmn:incoming>
+      <bpmn:outgoing>F10</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End" name="Lieferung abgeschlossen">
+      <bpmn:incoming>F10</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start_DeliveryOrder" targetRef="Task_CheckStock" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Task_CheckStock" targetRef="GW_Vorrat" />
+    <bpmn:sequenceFlow id="F3" name="ja" sourceRef="GW_Vorrat" targetRef="GWM">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">#{allInStock}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F4" name="nein" sourceRef="GW_Vorrat" targetRef="Task_Reorder">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">#{!allInStock}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F5" sourceRef="Task_Reorder" targetRef="GWM" />
+    <bpmn:sequenceFlow id="F6" sourceRef="GWM" targetRef="Call_PlanDelivery" />
+    <bpmn:sequenceFlow id="F7" sourceRef="Call_PlanDelivery" targetRef="Task_PickGoods" />
+    <bpmn:sequenceFlow id="F8" sourceRef="Task_PickGoods" targetRef="Task_Deliver" />
+    <bpmn:sequenceFlow id="F9" sourceRef="Task_Deliver" targetRef="Task_ConfirmDelivery" />
+    <bpmn:sequenceFlow id="F10" sourceRef="Task_ConfirmDelivery" targetRef="End" />
+    <bpmn:textAnnotation id="Note_Start">
+      <bpmn:text>Startformular Lieferauftrag</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_Start" sourceRef="Start_DeliveryOrder" targetRef="Note_Start" />
+    <bpmn:textAnnotation id="Note_Planen">
+      <bpmn:text>Teilprozess Lieferung planen (eigenes Diagramm unten)</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_Planen" sourceRef="Call_PlanDelivery" targetRef="Note_Planen" />
+  </bpmn:process>
+  <bpmn:process id="Process_PlanDelivery" name="Lieferung planen" isExecutable="true" camunda:historyTimeToLive="30">
+    <bpmn:laneSet id="LaneSet_Planen">
+      <bpmn:lane id="Lane_P_System" name="Workflow-System"><bpmn:flowNodeRef>Start_PlanDelivery</bpmn:flowNodeRef><bpmn:flowNodeRef>GM0</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_FetchForecast</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CheckLimits</bpmn:flowNodeRef><bpmn:flowNodeRef>GWW</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_ProposeDate</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_FetchTraffic</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_InformCustomer</bpmn:flowNodeRef><bpmn:flowNodeRef>P_End</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_P_Dispo" name="Disposition"><bpmn:flowNodeRef>Task_SetTimeWindow</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_PlanDelivery" name="Lieferplanung angefordert">
+      <bpmn:outgoing>G1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="GM0">
+      <bpmn:incoming>G1</bpmn:incoming>
+      <bpmn:incoming>G5</bpmn:incoming>
+      <bpmn:outgoing>G2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="Task_FetchForecast" camunda:asyncBefore="true" name="Wettervorhersage via Open-Meteo abrufen" scriptFormat="javascript">
+      <bpmn:incoming>G2</bpmn:incoming>
+      <bpmn:outgoing>G3</bpmn:outgoing>
+      <bpmn:script><![CDATA[function getJson(address) {
+  var URL = Java.type("java.net.URL");
+  var Scanner = Java.type("java.util.Scanner");
+  var con = new URL(address).openConnection();
+  con.setConnectTimeout(10000);
+  con.setReadTimeout(10000);
+  con.setRequestProperty("User-Agent", "WetterWerk-Team06-HTW/1.0 (student project)");
+  if (con.getResponseCode() != 200) { throw new Error("Status " + con.getResponseCode()); }
+  var scanner = new Scanner(con.getInputStream(), "UTF-8").useDelimiter("\\A");
+  var text = scanner.hasNext() ? scanner.next() : "";
+  scanner.close();
+  return JSON.parse(String(text));
+}
+// Weather forecast (Open-Meteo) for the delivery address on the planned day. Errors never stop the process.
+var Format = Java.type("java.text.SimpleDateFormat");
+var JDate = Java.type("java.util.Date");
+var iso = new Format("yyyy-MM-dd");
+var planned = execution.hasVariable("plannedDate") ? execution.getVariable("plannedDate") : execution.getVariable("desiredDate");
+var today = new JDate();
+if (String(iso.format(planned)) < String(iso.format(today))) { planned = today; }
+execution.setVariable("plannedDate", planned);
+var day = String(iso.format(planned));
+var dayText = String(new Format("dd.MM.yyyy").format(planned));
+var rain = false, frost = false, available = false, summary;
+try {
+  if (!execution.hasVariable("latitude")) {
+    var geo = getJson("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q="
+      + encodeURIComponent(String(execution.getVariable("deliveryAddress"))));
+    if (geo.length == 0) { throw new Error("Adresse nicht gefunden"); }
+    execution.setVariable("latitude", String(geo[0].lat));
+    execution.setVariable("longitude", String(geo[0].lon));
+  }
+  if (planned.getTime() - today.getTime() > 15 * 24 * 60 * 60 * 1000) { throw new Error("Vorhersage reicht nur 16 Tage weit"); }
+  var data = getJson("https://api.open-meteo.com/v1/forecast?latitude=" + execution.getVariable("latitude")
+    + "&longitude=" + execution.getVariable("longitude") + "&start_date=" + day + "&end_date=" + day
+    + "&daily=precipitation_sum,temperature_2m_min,temperature_2m_max&timezone=Europe%2FBerlin");
+  var mm = data.daily.precipitation_sum[0], tmin = data.daily.temperature_2m_min[0], tmax = data.daily.temperature_2m_max[0];
+  if (mm === null || tmin === null) { throw new Error("noch keine Vorhersage"); }
+  rain = mm >= 1.0;
+  frost = tmin <= 0;
+  available = true;
+  summary = dayText + ": Niederschlag " + String(mm).replace(".", ",") + " mm, Temperatur " + String(tmin).replace(".", ",")
+    + " bis " + String(tmax).replace(".", ",") + " °C. Quelle: Open-Meteo.";
+} catch (e) {
+  summary = dayText + ": Keine Wettervorhersage verfügbar (" + (e.message || e) + "). Bitte manuell prüfen.";
+}
+// Test help: simulateBadWeather = true forces rain and frost once.
+if (execution.hasVariable("simulateBadWeather") && execution.getVariable("simulateBadWeather") == true) {
+  rain = true; frost = true; summary = dayText + ": Regen und Frost (Simulation).";
+}
+execution.setVariable("rainExpected", rain);
+execution.setVariable("frostExpected", frost);
+execution.setVariable("forecastAvailable", available);
+execution.setVariable("weatherSummary", summary);
+]]></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="Task_CheckLimits" name="Warengrenzwerte prüfen" scriptFormat="javascript">
+      <bpmn:incoming>G3</bpmn:incoming>
+      <bpmn:outgoing>G4</bpmn:outgoing>
+      <bpmn:script><![CDATA[function getJson(address) {
+  var URL = Java.type("java.net.URL");
+  var Scanner = Java.type("java.util.Scanner");
+  var con = new URL(address).openConnection();
+  con.setConnectTimeout(10000);
+  con.setReadTimeout(10000);
+  con.setRequestProperty("User-Agent", "WetterWerk-Team06-HTW/1.0 (student project)");
+  if (con.getResponseCode() != 200) { throw new Error("Status " + con.getResponseCode()); }
+  var scanner = new Scanner(con.getInputStream(), "UTF-8").useDelimiter("\\A");
+  var text = scanner.hasNext() ? scanner.next() : "";
+  scanner.close();
+  return JSON.parse(String(text));
+}
+// Which weather harms this material? Source: price list on GitHub, fallback with the same values.
+var rules = { cement: [true, true], plaster_mortar: [true, true], plasterboard: [true, false], insulation: [true, false], bricks: [false, false], timber: [false, false] };
+var key = String(execution.getVariable("material"));
+var rainSensitive = rules[key] ? rules[key][0] : false;
+var frostSensitive = rules[key] ? rules[key][1] : false;
+try {
+  var list = getJson("https://raw.githubusercontent.com/sphinxorigin/wetterwerk-pricelist/refs/heads/main/price-list.json");
+  for (var i = 0; i < list.materials.length; i++) {
+    if (list.materials[i].key === key) { rainSensitive = list.materials[i].rainSensitive; frostSensitive = list.materials[i].frostSensitive; }
+  }
+} catch (e) { }
+if (execution.getVariable("weatherSensitive") == true) { rainSensitive = true; frostSensitive = true; }
+var suitable = !(rainSensitive && execution.getVariable("rainExpected")) && !(frostSensitive && execution.getVariable("frostExpected"));
+var attempts = execution.hasVariable("dateAttempts") ? Number(execution.getVariable("dateAttempts")) : 0;
+if (!suitable && attempts >= 10) {
+  suitable = true;
+  execution.setVariable("weatherSummary", execution.getVariable("weatherSummary") + " ACHTUNG: In 10 Tagen kein geeigneter Liefertag, bitte mit dem Kunden klären.");
+}
+execution.setVariable("weatherSuitable", suitable);
+]]></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="GWW" name="Wetter am Wunschtermin geeignet?">
+      <bpmn:incoming>G4</bpmn:incoming>
+      <bpmn:outgoing>G6</bpmn:outgoing>
+      <bpmn:outgoing>G7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:scriptTask id="Task_ProposeDate" name="Nächsten passenden Liefertag vorschlagen" scriptFormat="javascript">
+      <bpmn:incoming>G6</bpmn:incoming>
+      <bpmn:outgoing>G5</bpmn:outgoing>
+      <bpmn:script><![CDATA[var d = new (Java.type("java.util.Date"))(execution.getVariable("plannedDate").getTime() + 24 * 60 * 60 * 1000);
+execution.setVariable("plannedDate", d);
+execution.setVariable("dateAttempts", (execution.hasVariable("dateAttempts") ? Number(execution.getVariable("dateAttempts")) : 0) + 1);
+execution.setVariable("simulateBadWeather", false);
+]]></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="Task_FetchTraffic" name="Staumeldungen über Autobahn-API des Bundes abrufen" scriptFormat="javascript">
+      <bpmn:incoming>G7</bpmn:incoming>
+      <bpmn:outgoing>G8</bpmn:outgoing>
+      <bpmn:script><![CDATA[function getJson(address) {
+  var URL = Java.type("java.net.URL");
+  var Scanner = Java.type("java.util.Scanner");
+  var con = new URL(address).openConnection();
+  con.setConnectTimeout(10000);
+  con.setReadTimeout(10000);
+  con.setRequestProperty("User-Agent", "WetterWerk-Team06-HTW/1.0 (student project)");
+  if (con.getResponseCode() != 200) { throw new Error("Status " + con.getResponseCode()); }
+  var scanner = new Scanner(con.getInputStream(), "UTF-8").useDelimiter("\\A");
+  var text = scanner.hasNext() ? scanner.next() : "";
+  scanner.close();
+  return JSON.parse(String(text));
+}
+// Road works, closures and warnings (Autobahn API) on the motorways of the OSRM route from the warehouse.
+var note;
+try {
+  if (!execution.hasVariable("latitude")) { throw new Error("Adresse nicht gefunden"); }
+  var route = getJson("https://router.project-osrm.org/route/v1/driving/13.2567,52.2997;" + execution.getVariable("longitude") + ","
+    + execution.getVariable("latitude") + "?steps=true&overview=full&geometries=geojson").routes[0];
+  var roads = [];
+  route.legs[0].steps.forEach(function (s) {
+    String(s.ref || "").split(";").forEach(function (r) {
+      var m = r.trim().match(/^A (\d+)$/);
+      if (m && roads.indexOf("A" + m[1]) < 0 && roads.length < 4) { roads.push("A" + m[1]); }
+    });
+  });
+  var points = route.geometry.coordinates;
+  var near = function (c) {
+    for (var i = 0; i < points.length; i++) {
+      var dx = (Number(c.long) - points[i][0]) * 68, dy = (Number(c.lat) - points[i][1]) * 111;
+      if (dx * dx + dy * dy < 4) { return true; }
+    }
+    return false;
+  };
+  var hits = [];
+  roads.forEach(function (road) {
+    [["warning", "Stau/Warnung"], ["closure", "Sperrung"], ["roadworks", "Baustelle"]].forEach(function (kind) {
+      var items = getJson("https://verkehr.autobahn.de/o/autobahn/" + road + "/services/" + kind[0])[kind[0]] || [];
+      items.forEach(function (it) { if (it.coordinate && near(it.coordinate)) { hits.push(kind[1] + " " + it.title); } });
+    });
+  });
+  if (roads.length == 0) { note = "Route ohne Autobahnabschnitt."; }
+  else if (hits.length == 0) { note = "Keine Meldungen auf der Route (" + roads.join(", ") + "). Quelle: Autobahn-API."; }
+  else { note = hits.length + " Meldung(en) auf der Route (" + roads.join(", ") + "): " + hits.slice(0, 5).join(" | ") + ". Quelle: Autobahn-API."; }
+} catch (e) {
+  note = "Verkehrslage nicht abrufbar (" + (e.message || e) + "). Bitte manuell prüfen.";
+}
+if (execution.hasVariable("simulateJam") && execution.getVariable("simulateJam") == true) { note = "Stau auf der Route, spätere Abfahrt einplanen (Simulation)."; }
+execution.setVariable("trafficNote", String(note).substring(0, 1000));
+var text = String(new (Java.type("java.text.SimpleDateFormat"))("dd.MM.yyyy").format(execution.getVariable("plannedDate")));
+execution.setVariable("plannedDateText", text);
+execution.setVariable("deliveryDateFinal", text);
+]]></bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:userTask id="Task_SetTimeWindow" name="Endgültiges Lieferfenster festlegen" camunda:candidateGroups="camunda-admin">
+      <bpmn:documentation>Legen Sie das endgültige Lieferfenster fest. Bei einer Staumeldung planen Sie eine spätere Abfahrtszeit ein.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryAddress" label="Lieferadresse" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="plannedDateText" label="Geplanter Liefertag" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="weatherSummary" label="Wetter am Liefertag" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="trafficNote" label="Staumeldungen" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" config="true" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="deliveryWindow" label="Lieferfenster" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" config="true" />
+            </camunda:validation>
+            <camunda:value id="vormittags" name="vormittags" />
+            <camunda:value id="nachmittags" name="nachmittags" />
+            <camunda:value id="ganztägig" name="ganztägig" />
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>G8</bpmn:incoming>
+      <bpmn:outgoing>G9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_InformCustomer" name="Kunden per E-Mail über Liefertermin informieren" camunda:type="external" camunda:topic="sendEmail">
+      <bpmn:extensionElements>
+        <camunda:executionListener event="start">
+          <camunda:script scriptFormat="javascript"><![CDATA[var subject = "Ihr Liefertermin zum Auftrag " + execution.getVariable("orderNumber");
+var mailText = "Guten Tag,\n\nIhre Lieferung zum Auftrag " + execution.getVariable("orderNumber") + " ist für den " + execution.getVariable("deliveryDateFinal")
+  + " (" + execution.getVariable("deliveryWindow") + ") an folgende Adresse geplant: " + execution.getVariable("deliveryAddress")
+  + ".\n\nFreundliche Grüße\nIhre Disposition\nWetterWerk Baustoff-Logistik GmbH";
+execution.setVariable("to", execution.getVariable("customerEmail"));
+execution.setVariable("subject", subject);
+execution.setVariable("mailText", mailText);]]></camunda:script>
+        </camunda:executionListener>
+      </bpmn:extensionElements>
+      <bpmn:incoming>G9</bpmn:incoming>
+      <bpmn:outgoing>G10</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="P_End" name="Lieferfenster bestätigt">
+      <bpmn:incoming>G10</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="G1" sourceRef="Start_PlanDelivery" targetRef="GM0" />
+    <bpmn:sequenceFlow id="G2" sourceRef="GM0" targetRef="Task_FetchForecast" />
+    <bpmn:sequenceFlow id="G3" sourceRef="Task_FetchForecast" targetRef="Task_CheckLimits" />
+    <bpmn:sequenceFlow id="G4" sourceRef="Task_CheckLimits" targetRef="GWW" />
+    <bpmn:sequenceFlow id="G6" name="nein" sourceRef="GWW" targetRef="Task_ProposeDate">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">#{!weatherSuitable}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="G7" name="ja" sourceRef="GWW" targetRef="Task_FetchTraffic">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">#{weatherSuitable}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="G5" sourceRef="Task_ProposeDate" targetRef="GM0" />
+    <bpmn:sequenceFlow id="G8" sourceRef="Task_FetchTraffic" targetRef="Task_SetTimeWindow" />
+    <bpmn:sequenceFlow id="G9" sourceRef="Task_SetTimeWindow" targetRef="Task_InformCustomer" />
+    <bpmn:sequenceFlow id="G10" sourceRef="Task_InformCustomer" targetRef="P_End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Wert">
+      <bpmndi:BPMNShape id="PartWert_di" bpmnElement="Participant_Wert" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1580" height="660" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PartPlanen_di" bpmnElement="Participant_Planen" isHorizontal="true">
+        <dc:Bounds x="160" y="820" width="1490" height="380" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Dispo_di" bpmnElement="Lane_Dispo" isHorizontal="true">
+        <dc:Bounds x="190" y="80" width="1550" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Lager_di" bpmnElement="Lane_Lager" isHorizontal="true">
+        <dc:Bounds x="190" y="230" width="1550" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Fahrer_di" bpmnElement="Lane_Fahrer" isHorizontal="true">
+        <dc:Bounds x="190" y="440" width="1550" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_System_di" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="190" y="590" width="1550" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P_System_di" bpmnElement="Lane_P_System" isHorizontal="true">
+        <dc:Bounds x="190" y="820" width="1460" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_P_Dispo_di" bpmnElement="Lane_P_Dispo" isHorizontal="true">
+        <dc:Bounds x="190" y="1060" width="1460" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_DeliveryOrder_di" bpmnElement="Start_DeliveryOrder">
+        <dc:Bounds x="240" y="137" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="212" y="180" width="92" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckStock_di" bpmnElement="Task_CheckStock">
+        <dc:Bounds x="330" y="250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Vorrat_di" bpmnElement="GW_Vorrat" isMarkerVisible="true">
+        <dc:Bounds x="495" y="265" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="450" y="222" width="140" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Reorder_di" bpmnElement="Task_Reorder">
+        <dc:Bounds x="590" y="345" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GWM_di" bpmnElement="GWM" isMarkerVisible="true">
+        <dc:Bounds x="775" y="265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_PlanDelivery_di" bpmnElement="Call_PlanDelivery" isExpanded="false">
+        <dc:Bounds x="890" y="625" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PickGoods_di" bpmnElement="Task_PickGoods">
+        <dc:Bounds x="1050" y="250" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Deliver_di" bpmnElement="Task_Deliver">
+        <dc:Bounds x="1230" y="475" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ConfirmDelivery_di" bpmnElement="Task_ConfirmDelivery">
+        <dc:Bounds x="1420" y="475" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="1632" y="647" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1605" y="690" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_PlanDelivery_di" bpmnElement="Start_PlanDelivery">
+        <dc:Bounds x="240" y="882" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="212" y="925" width="92" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GM0_di" bpmnElement="GM0">
+        <dc:Bounds x="335" y="875" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FetchForecast_di" bpmnElement="Task_FetchForecast">
+        <dc:Bounds x="435" y="860" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckLimits_di" bpmnElement="Task_CheckLimits">
+        <dc:Bounds x="605" y="860" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GWW_di" bpmnElement="GWW" isMarkerVisible="true">
+        <dc:Bounds x="795" y="875" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="750" y="830" width="140" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ProposeDate_di" bpmnElement="Task_ProposeDate">
+        <dc:Bounds x="755" y="970" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FetchTraffic_di" bpmnElement="Task_FetchTraffic">
+        <dc:Bounds x="925" y="860" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SetTimeWindow_di" bpmnElement="Task_SetTimeWindow">
+        <dc:Bounds x="1085" y="1090" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_InformCustomer_di" bpmnElement="Task_InformCustomer">
+        <dc:Bounds x="1265" y="860" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_End_di" bpmnElement="P_End">
+        <dc:Bounds x="1482" y="882" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1450" y="925" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_Start_di" bpmnElement="Note_Start">
+        <dc:Bounds x="290" y="96" width="240" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Assoc_Start_di" bpmnElement="Assoc_Start">
+        <di:waypoint x="258" y="137" />
+        <di:waypoint x="290" y="116" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Note_Planen_di" bpmnElement="Note_Planen">
+        <dc:Bounds x="690" y="645" width="180" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Assoc_Planen_di" bpmnElement="Assoc_Planen">
+        <di:waypoint x="890" y="665" />
+        <di:waypoint x="870" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1">
+        <di:waypoint x="276" y="155" />
+        <di:waypoint x="380" y="155" />
+        <di:waypoint x="380" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2">
+        <di:waypoint x="430" y="290" />
+        <di:waypoint x="495" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F3_di" bpmnElement="F3">
+        <di:waypoint x="545" y="290" />
+        <di:waypoint x="775" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="556" y="268" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F4_di" bpmnElement="F4">
+        <di:waypoint x="520" y="315" />
+        <di:waypoint x="520" y="385" />
+        <di:waypoint x="590" y="385" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="488" y="335" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F5_di" bpmnElement="F5">
+        <di:waypoint x="720" y="385" />
+        <di:waypoint x="800" y="385" />
+        <di:waypoint x="800" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F6_di" bpmnElement="F6">
+        <di:waypoint x="825" y="290" />
+        <di:waypoint x="940" y="290" />
+        <di:waypoint x="940" y="625" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F7_di" bpmnElement="F7">
+        <di:waypoint x="990" y="665" />
+        <di:waypoint x="1110" y="665" />
+        <di:waypoint x="1110" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F8_di" bpmnElement="F8">
+        <di:waypoint x="1170" y="290" />
+        <di:waypoint x="1290" y="290" />
+        <di:waypoint x="1290" y="475" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F9_di" bpmnElement="F9">
+        <di:waypoint x="1350" y="515" />
+        <di:waypoint x="1420" y="515" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F10_di" bpmnElement="F10">
+        <di:waypoint x="1520" y="515" />
+        <di:waypoint x="1650" y="515" />
+        <di:waypoint x="1650" y="647" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G1_di" bpmnElement="G1">
+        <di:waypoint x="276" y="900" />
+        <di:waypoint x="335" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G2_di" bpmnElement="G2">
+        <di:waypoint x="385" y="900" />
+        <di:waypoint x="435" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G3_di" bpmnElement="G3">
+        <di:waypoint x="565" y="900" />
+        <di:waypoint x="605" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G4_di" bpmnElement="G4">
+        <di:waypoint x="735" y="900" />
+        <di:waypoint x="795" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G6_di" bpmnElement="G6">
+        <di:waypoint x="820" y="925" />
+        <di:waypoint x="820" y="970" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="828" y="938" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G7_di" bpmnElement="G7">
+        <di:waypoint x="845" y="900" />
+        <di:waypoint x="925" y="900" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="855" y="878" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G5_di" bpmnElement="G5">
+        <di:waypoint x="755" y="1010" />
+        <di:waypoint x="360" y="1010" />
+        <di:waypoint x="360" y="925" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G8_di" bpmnElement="G8">
+        <di:waypoint x="1055" y="900" />
+        <di:waypoint x="1150" y="900" />
+        <di:waypoint x="1150" y="1090" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G9_di" bpmnElement="G9">
+        <di:waypoint x="1215" y="1130" />
+        <di:waypoint x="1330" y="1130" />
+        <di:waypoint x="1330" y="940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="G10_di" bpmnElement="G10">
+        <di:waypoint x="1395" y="900" />
+        <di:waypoint x="1482" y="900" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
