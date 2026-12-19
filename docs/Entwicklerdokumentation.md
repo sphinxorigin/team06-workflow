@@ -206,7 +206,7 @@ Die Lieferadresse wird an Nominatim, OSRM und Open-Meteo übertragen.
 
 ## Getestet
 
-31 Fälle über REST gegen Camunda 7.23, alle bestanden, keine Störungen: alle Gateway-Zweige des Hauptablaufs, 7-Tage-Frist, abgelehnte Eingaben, Übergaben zwischen den Prozessen. E-Mails liefen auf ein Test-Topic und wurden nicht versendet.
+28 Prüfungen über REST gegen Camunda 7.23 plus der Zweig „Ware vorrätig“, alle bestanden, keine Störungen: alle Gateway-Zweige des Hauptablaufs, 7-Tage-Frist, abgelehnte Eingaben, Übergaben zwischen den Prozessen. E-Mails liefen auf ein Test-Topic und wurden nicht versendet.
 
 ## Bekannte Grenzen
 
