@@ -7,10 +7,17 @@
     <bpmn:laneSet id="LaneSet_Service">
       <bpmn:lane id="Lane_Service" name="Kundenservice"><bpmn:flowNodeRef>Start_Complaint</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CheckComplaint</bpmn:flowNodeRef><bpmn:flowNodeRef>GW1</bpmn:flowNodeRef><bpmn:flowNodeRef>GW2</bpmn:flowNodeRef></bpmn:lane>
       <bpmn:lane id="Lane_Lager" name="Lager"><bpmn:flowNodeRef>Task_ProvideDeliveryNote</bpmn:flowNodeRef></bpmn:lane>
-      <bpmn:lane id="Lane_System" name="Workflow-System"><bpmn:flowNodeRef>Task_FetchWeather</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendRejection</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgelehnt</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateReplacementOrder</bpmn:flowNodeRef><bpmn:flowNodeRef>GW3</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendClosingMail</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgeschlossen</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Workflow-System"><bpmn:flowNodeRef>Task_FetchWeather</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendRejection</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgelehnt</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateReplacementOrder</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateDeliveryManually</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_ReplacementStarted</bpmn:flowNodeRef><bpmn:flowNodeRef>GW3</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendClosingMail</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgeschlossen</bpmn:flowNodeRef></bpmn:lane>
       <bpmn:lane id="Lane_Buchhaltung" name="Buchhaltung"><bpmn:flowNodeRef>Task_CreateCredit</bpmn:flowNodeRef></bpmn:lane>
     </bpmn:laneSet>
-    <bpmn:startEvent id="Start_Complaint" name="Reklamation ist eingegangen" camunda:formKey="embedded:deployment:service-start.html">
+    <bpmn:startEvent id="Start_Complaint" name="Reklamation ist eingegangen" camunda:formKey="embedded:deployment:service-start.html"><bpmn:extensionElements><camunda:executionListener event="start"><camunda:script scriptFormat="javascript"><![CDATA[function requireMail(name) {
+  var v = String(execution.getVariable(name) || "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(v)) { throw new Error("Die E-Mail-Adresse '" + v + "' ist ungültig."); }
+}
+function day(d) { return String(new (Java.type("java.text.SimpleDateFormat"))("yyyy-MM-dd").format(d)); }
+var TODAY = day(new (Java.type("java.util.Date"))());
+requireMail("customerEmail");
+if (day(execution.getVariable("deliveryDate")) > TODAY) { throw new Error("Das Lieferdatum liegt in der Zukunft."); }]]></camunda:script></camunda:executionListener></bpmn:extensionElements>
       <bpmn:outgoing>F1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:userTask id="Task_ProvideDeliveryNote" name="Lieferschein bereitstellen" camunda:candidateGroups="camunda-admin">
@@ -145,6 +152,7 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
       <bpmn:script><![CDATA[// Replacement delivery: take material and address from the original order and start the value creation process.
 var orderNumber = String(execution.getVariable("orderNumber"));
 var replacement = orderNumber + "-E";
+for (var n = 2; execution.getProcessEngineServices().getHistoryService().createHistoricVariableInstanceQuery().variableValueEquals("replacementOrderNumber", replacement).count() > 0; n++) { replacement = orderNumber + "-E" + n; }
 execution.setVariable("replacementOrderNumber", replacement);
 var note;
 var history = execution.getProcessEngineServices().getHistoryService();
@@ -176,11 +184,20 @@ if (source == null) {
   }
 }
 execution.setVariable("replacementNote", note);
+execution.setVariable("replacementStarted", note.indexOf("gestartet.") > 0);
 ]]></bpmn:script>
     </bpmn:scriptTask>
     <bpmn:userTask id="Task_CreateCredit" name="Gutschrift erstellen" camunda:candidateGroups="camunda-admin">
       <bpmn:documentation>Erstellen Sie die Gutschrift für den Kunden und tragen Sie den Gutschriftbetrag ein.</bpmn:documentation>
-      <bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[// A credit note must not exceed the gross value of the original order (if the order is known).
+var history = task.getProcessEngineServices().getHistoryService();
+var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderNumber", String(task.getVariable("orderNumber"))).list();
+for (var i = 0; i < hits.size(); i++) {
+  var total = history.createHistoricVariableInstanceQuery().processInstanceId(hits.get(i).getProcessInstanceId()).variableName("grossTotal").singleResult();
+  if (total != null && Number(task.getVariable("creditAmount")) > Number(total.getValue())) {
+    throw new Error("Die Gutschrift ist höher als der Auftragswert von " + total.getValue() + " Euro.");
+  }
+}]]></camunda:script></camunda:taskListener>
         <camunda:formData>
           <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
             <camunda:validation>
@@ -214,9 +231,9 @@ execution.setVariable("replacementNote", note);
       <bpmn:outgoing>F11</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:exclusiveGateway id="GW3">
-      <bpmn:incoming>F10</bpmn:incoming>
+      
       <bpmn:incoming>F11</bpmn:incoming>
-      <bpmn:outgoing>F12</bpmn:outgoing>
+      <bpmn:incoming>Flow_ReplYes</bpmn:incoming><bpmn:incoming>Flow_ReplDone</bpmn:incoming><bpmn:outgoing>F12</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="Task_SendClosingMail" name="Abschluss-E-Mail senden" camunda:type="external" camunda:topic="sendEmail">
       <bpmn:extensionElements>
@@ -251,7 +268,7 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
     <bpmn:endEvent id="End_Abgeschlossen" name="Reklamation ist abgeschlossen">
       <bpmn:incoming>F13</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sequenceFlow id="F1" sourceRef="Start_Complaint" targetRef="Task_ProvideDeliveryNote" />
+    <bpmn:exclusiveGateway id="Gateway_ReplacementStarted" name="Lieferauftrag gestartet?"><bpmn:incoming>F10</bpmn:incoming><bpmn:outgoing>Flow_ReplYes</bpmn:outgoing><bpmn:outgoing>Flow_ReplNo</bpmn:outgoing></bpmn:exclusiveGateway><bpmn:userTask id="Task_CreateDeliveryManually" name="Lieferauftrag von Hand anlegen" camunda:candidateGroups="camunda-admin"><bpmn:documentation>Der ursprüngliche Auftrag wurde nicht gefunden. Starten Sie in der Tasklist den Prozess Wertschöpfung mit der neuen Lieferauftragsnummer und bestätigen Sie das hier.</bpmn:documentation><bpmn:extensionElements><camunda:formData><camunda:formField id="replacementOrderNumber" label="Neue Lieferauftragsnummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="orderNumber" label="Ursprüngliche Auftragsnummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="articleDescription" label="Artikel" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="quantity" label="Menge" type="long"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="manualDeliveryNote" label="Womit wurde die Lieferung angelegt?" type="string"><camunda:validation><camunda:constraint name="required" /><camunda:constraint name="minlength" config="3" /></camunda:validation></camunda:formField></camunda:formData></bpmn:extensionElements><bpmn:incoming>Flow_ReplNo</bpmn:incoming><bpmn:outgoing>Flow_ReplDone</bpmn:outgoing></bpmn:userTask><bpmn:sequenceFlow id="F1" sourceRef="Start_Complaint" targetRef="Task_ProvideDeliveryNote" />
     <bpmn:sequenceFlow id="F2" sourceRef="Task_ProvideDeliveryNote" targetRef="Task_FetchWeather" />
     <bpmn:sequenceFlow id="F3" sourceRef="Task_FetchWeather" targetRef="Task_CheckComplaint" />
     <bpmn:sequenceFlow id="F4" sourceRef="Task_CheckComplaint" targetRef="GW1" />
@@ -268,11 +285,11 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
     <bpmn:sequenceFlow id="F9" name="Gutschrift" sourceRef="GW2" targetRef="Task_CreateCredit">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">#{resolution != 'Ersatzlieferung'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="F10" sourceRef="Task_CreateReplacementOrder" targetRef="GW3" />
+    <bpmn:sequenceFlow id="F10" sourceRef="Task_CreateReplacementOrder" targetRef="Gateway_ReplacementStarted" />
     <bpmn:sequenceFlow id="F11" sourceRef="Task_CreateCredit" targetRef="GW3" />
     <bpmn:sequenceFlow id="F12" sourceRef="GW3" targetRef="Task_SendClosingMail" />
     <bpmn:sequenceFlow id="F13" sourceRef="Task_SendClosingMail" targetRef="End_Abgeschlossen" />
-    <bpmn:textAnnotation id="Note_P2">
+    <bpmn:sequenceFlow id="Flow_ReplYes" name="ja" sourceRef="Gateway_ReplacementStarted" targetRef="GW3"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${replacementStarted}</bpmn:conditionExpression></bpmn:sequenceFlow><bpmn:sequenceFlow id="Flow_ReplNo" name="nein" sourceRef="Gateway_ReplacementStarted" targetRef="Task_CreateDeliveryManually"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!replacementStarted}</bpmn:conditionExpression></bpmn:sequenceFlow><bpmn:sequenceFlow id="Flow_ReplDone" sourceRef="Task_CreateDeliveryManually" targetRef="GW3" /><bpmn:textAnnotation id="Note_P2">
       <bpmn:text>Startet den Prozess Wertschöpfung (Prozess 2)</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:association id="Assoc_P2" sourceRef="Task_CreateReplacementOrder" targetRef="Note_P2" />
@@ -280,19 +297,19 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Service">
       <bpmndi:BPMNShape id="PartService_di" bpmnElement="Participant_Service" isHorizontal="true">
-        <dc:Bounds x="160" y="80" width="1580" height="600" />
+        <dc:Bounds x="160" y="80" width="1780" height="600" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Service_di" bpmnElement="Lane_Service" isHorizontal="true">
-        <dc:Bounds x="190" y="80" width="1550" height="150" />
+        <dc:Bounds x="190" y="80" width="1750" height="150" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Lager_di" bpmnElement="Lane_Lager" isHorizontal="true">
-        <dc:Bounds x="190" y="230" width="1550" height="150" />
+        <dc:Bounds x="190" y="230" width="1750" height="150" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_System_di" bpmnElement="Lane_System" isHorizontal="true">
-        <dc:Bounds x="190" y="380" width="1550" height="160" />
+        <dc:Bounds x="190" y="380" width="1750" height="160" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Buchhaltung_di" bpmnElement="Lane_Buchhaltung" isHorizontal="true">
-        <dc:Bounds x="190" y="540" width="1550" height="140" />
+        <dc:Bounds x="190" y="540" width="1750" height="140" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_Complaint_di" bpmnElement="Start_Complaint">
         <dc:Bounds x="240" y="137" width="36" height="36" />
@@ -337,15 +354,15 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
         <dc:Bounds x="1050" y="570" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GW3_di" bpmnElement="GW3" isMarkerVisible="true">
-        <dc:Bounds x="1375" y="435" width="50" height="50" />
+        <dc:Bounds x="1575" y="435" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_SendClosingMail_di" bpmnElement="Task_SendClosingMail">
-        <dc:Bounds x="1480" y="420" width="120" height="80" />
+        <dc:Bounds x="1680" y="420" width="120" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_Abgeschlossen_di" bpmnElement="End_Abgeschlossen">
-        <dc:Bounds x="1672" y="442" width="36" height="36" />
+        <dc:Bounds x="1872" y="442" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1640" y="485" width="100" height="40" />
+          <dc:Bounds x="1840" y="485" width="100" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Note_P2_di" bpmnElement="Note_P2">
@@ -408,22 +425,20 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F10_di" bpmnElement="F10">
-        <di:waypoint x="1300" y="460" />
-        <di:waypoint x="1375" y="460" />
-      </bpmndi:BPMNEdge>
+        <di:waypoint x="1300" y="460" /><di:waypoint x="1330" y="460" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F11_di" bpmnElement="F11">
         <di:waypoint x="1150" y="610" />
-        <di:waypoint x="1400" y="610" />
-        <di:waypoint x="1400" y="485" />
+        <di:waypoint x="1600" y="610" />
+        <di:waypoint x="1600" y="485" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F12_di" bpmnElement="F12">
-        <di:waypoint x="1425" y="460" />
-        <di:waypoint x="1480" y="460" />
+        <di:waypoint x="1625" y="460" />
+        <di:waypoint x="1680" y="460" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F13_di" bpmnElement="F13">
-        <di:waypoint x="1600" y="460" />
-        <di:waypoint x="1672" y="460" />
+        <di:waypoint x="1800" y="460" />
+        <di:waypoint x="1872" y="460" />
       </bpmndi:BPMNEdge>
-    </bpmndi:BPMNPlane>
+    <bpmndi:BPMNShape id="Gateway_ReplacementStarted_di" bpmnElement="Gateway_ReplacementStarted" isMarkerVisible="true"><dc:Bounds x="1330" y="435" width="50" height="50" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_CreateDeliveryManually_di" bpmnElement="Task_CreateDeliveryManually"><dc:Bounds x="1420" y="420" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="Flow_ReplYes_di" bpmnElement="Flow_ReplYes"><di:waypoint x="1355" y="435" /><di:waypoint x="1355" y="390" /><di:waypoint x="1600" y="390" /><di:waypoint x="1600" y="435" /></bpmndi:BPMNEdge><bpmndi:BPMNEdge id="Flow_ReplNo_di" bpmnElement="Flow_ReplNo"><di:waypoint x="1380" y="460" /><di:waypoint x="1420" y="460" /></bpmndi:BPMNEdge><bpmndi:BPMNEdge id="Flow_ReplDone_di" bpmnElement="Flow_ReplDone"><di:waypoint x="1520" y="460" /><di:waypoint x="1575" y="460" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

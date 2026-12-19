@@ -94,7 +94,8 @@
     </bpmn:userTask>
     <bpmn:userTask id="Task_ScreenApplication" name="Bewerbungen sichten und Pflichtvoraussetzungen prüfen" camunda:candidateGroups="camunda-admin">
       <bpmn:documentation>Sichten Sie die Bewerbung und prüfen Sie die Pflichtvoraussetzungen, vor allem den Führerschein und bei Bedarf den Staplerschein.</bpmn:documentation>
-      <bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var mail = String(task.getVariable("applicantEmail") || "").trim();
+if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail-Adresse '" + mail + "' ist ungültig."); }]]></camunda:script></camunda:taskListener>
         <camunda:formData>
           <camunda:formField id="position" label="Position" type="string">
             <camunda:validation>
@@ -180,7 +181,9 @@
     </bpmn:exclusiveGateway>
     <bpmn:userTask id="Task_CreateContract" name="Arbeitsvertrag erstellen und ersten Arbeitstag planen" camunda:candidateGroups="camunda-admin">
       <bpmn:documentation>Erstellen Sie den Arbeitsvertrag und planen Sie den ersten Arbeitstag.</bpmn:documentation>
-      <bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[if (task.getVariable("firstWorkDay").getTime() < task.getVariable("startDate").getTime()) {
+  throw new Error("Der erste Arbeitstag liegt vor dem frühesten Eintrittstermin.");
+}]]></camunda:script></camunda:taskListener>
         <camunda:formData>
           <camunda:formField id="applicantName" label="Name des Bewerbers" type="string">
             <camunda:validation>

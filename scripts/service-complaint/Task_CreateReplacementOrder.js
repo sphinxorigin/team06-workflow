@@ -1,6 +1,7 @@
 // Replacement delivery: take material and address from the original order and start the value creation process.
 var orderNumber = String(execution.getVariable("orderNumber"));
 var replacement = orderNumber + "-E";
+for (var n = 2; execution.getProcessEngineServices().getHistoryService().createHistoricVariableInstanceQuery().variableValueEquals("replacementOrderNumber", replacement).count() > 0; n++) { replacement = orderNumber + "-E" + n; }
 execution.setVariable("replacementOrderNumber", replacement);
 var note;
 var history = execution.getProcessEngineServices().getHistoryService();
@@ -32,3 +33,4 @@ if (source == null) {
   }
 }
 execution.setVariable("replacementNote", note);
+execution.setVariable("replacementStarted", note.indexOf("gestartet.") > 0);
