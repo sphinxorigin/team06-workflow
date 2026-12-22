@@ -17,11 +17,11 @@ try {
   if (!execution.hasVariable("latitude")) { throw new Error("Adresse nicht gefunden"); }
   var route = getJson("https://router.project-osrm.org/route/v1/driving/13.2567,52.2997;" + execution.getVariable("longitude") + ","
     + execution.getVariable("latitude") + "?steps=true&overview=full&geometries=geojson").routes[0];
-  var roads = [];
+  var roads = [], skipped = 0;
   route.legs[0].steps.forEach(function (s) {
     String(s.ref || "").split(";").forEach(function (r) {
       var m = r.trim().match(/^A (\d+)$/);
-      if (m && roads.indexOf("A" + m[1]) < 0 && roads.length < 4) { roads.push("A" + m[1]); }
+      if (m && roads.indexOf("A" + m[1]) < 0) { if (roads.length < 6) { roads.push("A" + m[1]); } else { skipped++; } }
     });
   });
   var points = route.geometry.coordinates;
@@ -35,7 +35,8 @@ try {
   var hits = [];
   roads.forEach(function (road) {
     [["warning", "Stau/Warnung"], ["closure", "Sperrung"], ["roadworks", "Baustelle"]].forEach(function (kind) {
-      var items = getJson("https://verkehr.autobahn.de/o/autobahn/" + road + "/services/" + kind[0])[kind[0]] || [];
+      var items = [];
+      try { items = getJson("https://verkehr.autobahn.de/o/autobahn/" + road + "/services/" + kind[0])[kind[0]] || []; } catch (x) { skipped++; }
       items.forEach(function (it) { if (it.coordinate && near(it.coordinate)) { hits.push(kind[1] + " " + it.title); } });
     });
   });
@@ -46,7 +47,13 @@ try {
   note = "Verkehrslage nicht abrufbar (" + (e.message || e) + "). Bitte manuell prüfen.";
 }
 if (execution.hasVariable("simulateJam") && execution.getVariable("simulateJam") == true) { note = "Stau auf der Route, spätere Abfahrt einplanen (Simulation)."; }
-execution.setVariable("trafficNote", String(note).substring(0, 1000));
+if (typeof skipped !== "undefined" && skipped > 0) { note = "Unvollständig (" + skipped + " Abfragen ohne Ergebnis). " + note; }
+execution.setVariable("trafficNote", String("Stand heute: " + note).substring(0, 1000));
 var text = String(new (Java.type("java.text.SimpleDateFormat"))("dd.MM.yyyy").format(execution.getVariable("plannedDate")));
 execution.setVariable("plannedDateText", text);
 execution.setVariable("deliveryDateFinal", text);
+var hint = "Keine Hinweise.";
+var summary = String(execution.getVariable("weatherSummary"));
+if (summary.indexOf("ACHTUNG") >= 0) { hint = "ACHTUNG: Kein geeigneter Tag gefunden. Mit dem Kunden klären."; }
+else if (execution.getVariable("forecastAvailable") != true) { hint = "ACHTUNG: Keine Wettervorhersage. Wetter selbst prüfen."; }
+execution.setVariable("deliveryHint", hint);

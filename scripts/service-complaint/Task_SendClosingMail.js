@@ -11,7 +11,7 @@ if (execution.getVariable("resolution") == "Ersatzlieferung") {
   result = "Wir erkennen Ihre Reklamation an und liefern Ersatz. Ihre neue Lieferauftragsnummer lautet " + execution.getVariable("replacementOrderNumber") + ".";
   nextStep = "Den Liefertermin teilen wir Ihnen gesondert mit. Bei Fragen ist unser Kundenservice für Sie da.";
 } else {
-  result = "Wir erkennen Ihre Reklamation an und schreiben Ihnen " + execution.getVariable("creditAmount") + " Euro gut.";
+  result = "Wir erkennen Ihre Reklamation an und schreiben Ihnen " + Number(execution.getVariable("creditAmount")).toFixed(2).replace(".", ",") + " Euro gut.";
   nextStep = "Damit ist Ihr Fall abgeschlossen. Bei Fragen ist unser Kundenservice für Sie da.";
 }
 var mailText = greeting + ",\n\nvielen Dank für Ihre Meldung. Wir haben Ihre Reklamation zu " + execution.getVariable("quantity") + " × " + execution.getVariable("articleDescription") + " (Lieferung am " + delivery + ") geprüft.\n\n"

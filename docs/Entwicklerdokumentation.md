@@ -1,10 +1,10 @@
 # Entwicklerdokumentation Team 06 · WetterWerk Baustoff-Logistik GmbH
 
-Stand: 19.12.2026. Die Tabellen sind aus den BPMN-Dateien erzeugt.
+Stand: 21.12.2026. Die Tabellen sind aus den BPMN-Dateien erzeugt.
 
 ## Ausführen
 
-1. Camunda 7 Run 7.23 mit Java 17 starten, `http://localhost:8080`, Anmeldung `demo` / `demo`.
+1. Camunda 7 Run 7.23 mit Java 17 bis 21 starten (ab Java 22 scheitern die JavaScript-Tasks), `http://localhost:8080`, Anmeldung `demo` / `demo`.
 2. Alle Dateien aus der Tabelle unten in **einem** Deployment einspielen:
 
 ```bash
@@ -17,7 +17,7 @@ curl -F deployment-name=team06 \
   http://localhost:8080/engine-rest/deployment/create
 ```
 
-3. E-Mail-Worker aus dem Kurs (`emailWorker.js`, Topic `sendEmail`) mit `node` starten. Ohne ihn warten die E-Mail-Schritte. Der HTW-Server nimmt nur HTW-Adressen als Empfänger an.
+3. E-Mail-Worker aus dem Kurs (`emailWorker.js`, Topic `sendEmail`) mit `node` starten. Ohne ihn warten die E-Mail-Schritte. Der HTW-Server nimmt nur HTW-Adressen als Empfänger an. Ohne Worker siehe `README.md` › „E-mail worker“.
 4. Tasklist → „Start process“.
 
 | Datei | Inhalt | Zuständig laut README |
@@ -46,19 +46,21 @@ Aus einer Materialanfrage wird ein Angebot, nach Zusage und Bonitätsprüfung ei
 | Schritt | Art | Rolle | Weiter |
 |---|---|---|---|
 | Materialanfrage eingegangen | Start | Vertrieb | Preisliste von GitHub abrufen und Angebot kalkulieren |
-| 7 Tage | Frist | Vertrieb | 7 Tage: Angebot abgelehnt |
 | Preisliste von GitHub abrufen und Angebot kalkulieren | Skript | Workflow-System | Fahrtstrecke und Fahrtkosten über OSRM ermitteln |
-| Angebot abgelehnt | Ende | Vertrieb |  |
 | Fahrtstrecke und Fahrtkosten über OSRM ermitteln | Skript | Workflow-System | Angebot prüfen und freigeben |
 | Angebot prüfen und freigeben | Mensch | Vertrieb | Angebot versenden? |
-| Angebot versenden? | Entscheidung | Vertrieb | ja: Angebot per E-Mail an Kunden senden; nein: Absage per E-Mail an Kunden senden |
+| Angebot versenden? | Entscheidung | Vertrieb | ja: Angebot per E-Mail an Kunden senden; nein: Zusammenführung |
 | Angebot per E-Mail an Kunden senden | E-Mail (sendEmail) | Workflow-System | Antwort des Kunden erfassen |
-| Absage per E-Mail an Kunden senden | E-Mail (sendEmail) | Workflow-System | Auftrag abgelehnt |
+| Zusammenführung | Entscheidung | Workflow-System | Absage per E-Mail an Kunden senden |
 | Antwort des Kunden erfassen | Mensch | Vertrieb | Angebot angenommen? |
-| Auftrag abgelehnt | Ende | Workflow-System |  |
+| Absage per E-Mail an Kunden senden | E-Mail (sendEmail) | Workflow-System | Auftrag abgelehnt |
 | Angebot angenommen? | Entscheidung | Vertrieb | nein: Angebot abgelehnt; ja: Bonitätsprüfung durchführen |
+| 7 Tage | Frist | Vertrieb | Angebot verfallen |
+| Auftrag abgelehnt | Ende | Workflow-System |  |
+| Angebot abgelehnt | Ende | Vertrieb |  |
 | Bonitätsprüfung durchführen | Teilprozess | Workflow-System | Bonität freigegeben? |
-| Bonität freigegeben? | Entscheidung | Workflow-System | nein: Absage per E-Mail an Kunden senden; ja: Auftragsbestätigung per E-Mail senden |
+| Angebot verfallen | Ende | Vertrieb |  |
+| Bonität freigegeben? | Entscheidung | Workflow-System | nein: Zusammenführung; ja: Auftragsbestätigung per E-Mail senden |
 | Auftragsbestätigung per E-Mail senden | E-Mail (sendEmail) | Workflow-System | Auftrag ins Auftragsjournal eintragen |
 | Auftrag ins Auftragsjournal eintragen | Mensch | Workflow-System | Lieferauftrag an Wertschöpfung übergeben |
 | Lieferauftrag an Wertschöpfung übergeben | Skript | Workflow-System | Auftrag bestätigt |
@@ -97,19 +99,21 @@ Bestand prüfen, Liefertag nach Wetter und Verkehr planen, kommissionieren, ausl
 |---|---|---|---|
 | Lieferauftrag gestartet | Start | Disposition | Artikelbestand im Lager prüfen |
 | Artikelbestand im Lager prüfen | Mensch | Lager | Alle Artikel vorrätig? |
-| Alle Artikel vorrätig? | Entscheidung | Lager | ja: Zusammenführung; nein: Fehlende Ware beim Großhandel nachbestellen und Wareneingang abwarten |
+| Alle Artikel vorrätig? | Entscheidung | Lager | ja: Zusammenführung; nein: Fehlende Ware nachbestellen |
 | Zusammenführung | Entscheidung | Lager | Lieferung planen |
-| Fehlende Ware beim Großhandel nachbestellen und Wareneingang abwarten | Mensch | Lager | Ware eingegangen? |
+| Fehlende Ware nachbestellen | Mensch | Lager | Zusammenführung |
 | Lieferung planen | Teilprozess | Workflow-System | Ware kommissionieren |
-| Ware eingegangen? | Entscheidung | Lager | ja: Zusammenführung; nein: Fehlende Ware beim Großhandel nachbestellen und Wareneingang abwarten |
+| Zusammenführung | Entscheidung | Lager | Wareneingang prüfen |
 | Ware kommissionieren | Mensch | Lager | Ware ausliefern und Empfang quittieren lassen |
+| Wareneingang prüfen | Mensch | Lager | Ware eingegangen? |
 | Ware ausliefern und Empfang quittieren lassen | Mensch | Fahrer | Auslieferung im System bestätigen |
+| Ware eingegangen? | Entscheidung | Lager | ja: Zusammenführung; nein: Zusammenführung |
 | Auslieferung im System bestätigen | Mensch | Fahrer | Lieferung abgeschlossen |
 | Lieferung abgeschlossen | Ende | Workflow-System |  |
 
 **Startformular:** Auftragsnummer (`orderNumber`), E-Mail des Kunden (`customerEmail`), Material (`material`), Menge (`quantity`), Lieferadresse (`deliveryAddress`), Wunschtermin (`desiredDate`), Ware ist witterungsempfindlich (`weatherSensitive`).
 
-**Datenübergabe an `Process_PlanDelivery`:** hin `orderNumber`, `customerEmail`, `material`, `quantity`, `deliveryAddress`, `desiredDate`, `simulateBadWeather`, `simulateJam`; zurück `deliveryWindow`, `deliveryDateFinal`.
+**Datenübergabe an `Process_PlanDelivery`:** hin `orderNumber`, `customerEmail`, `material`, `quantity`, `deliveryAddress`, `desiredDate`, `weatherSensitive`, `materialText`, `desiredDateText`, `simulateBadWeather`, `simulateJam`; zurück `deliveryWindow`, `deliveryDateFinal`.
 
 ### Ablauf `Process_PlanDelivery`
 
@@ -118,8 +122,8 @@ Bestand prüfen, Liefertag nach Wetter und Verkehr planen, kommissionieren, ausl
 | Lieferplanung angefordert | Start | Workflow-System | Zusammenführung |
 | Zusammenführung | Entscheidung | Workflow-System | Wettervorhersage via Open-Meteo abrufen |
 | Wettervorhersage via Open-Meteo abrufen | Skript | Workflow-System | Warengrenzwerte prüfen |
-| Warengrenzwerte prüfen | Skript | Workflow-System | Wetter am Wunschtermin geeignet? |
-| Wetter am Wunschtermin geeignet? | Entscheidung | Workflow-System | nein: Nächsten passenden Liefertag vorschlagen; ja: Staumeldungen über Autobahn-API des Bundes abrufen |
+| Warengrenzwerte prüfen | Skript | Workflow-System | Wetter am geplanten Liefertag geeignet? |
+| Wetter am geplanten Liefertag geeignet? | Entscheidung | Workflow-System | nein: Nächsten passenden Liefertag vorschlagen; ja: Staumeldungen über Autobahn-API des Bundes abrufen |
 | Nächsten passenden Liefertag vorschlagen | Skript | Workflow-System | Zusammenführung |
 | Staumeldungen über Autobahn-API des Bundes abrufen | Skript | Workflow-System | Endgültiges Lieferfenster festlegen |
 | Endgültiges Lieferfenster festlegen | Mensch | Disposition | Kunden per E-Mail über Liefertermin informieren |
@@ -146,7 +150,7 @@ Reklamation erfassen, prüfen, ablehnen, gutschreiben oder Ersatz liefern.
 | Reklamation ist abgelehnt | Ende | Workflow-System |  |
 | Lieferauftrag gestartet? | Entscheidung | Workflow-System | ja: Zusammenführung; nein: Lieferauftrag von Hand anlegen |
 | Zusammenführung | Entscheidung | Workflow-System | Abschluss-E-Mail senden |
-| Lieferauftrag von Hand anlegen | Mensch | Workflow-System | Zusammenführung |
+| Lieferauftrag von Hand anlegen | Mensch | Kundenservice | Zusammenführung |
 | Abschluss-E-Mail senden | E-Mail (sendEmail) | Workflow-System | Reklamation ist abgeschlossen |
 | Reklamation ist abgeschlossen | Ende | Workflow-System |  |
 
@@ -162,17 +166,19 @@ Eine Bewerbung je Prozessinstanz: Anzeige, Sichtung, Gespräch, Vertrag.
 | Stellenanzeige erstellen und veröffentlichen | Mensch | Personalabteilung | Bewerbungen sichten und Pflichtvoraussetzungen prüfen |
 | Bewerbungen sichten und Pflichtvoraussetzungen prüfen | Mensch | Personalabteilung | Erfüllt Bewerber die Voraussetzungen? |
 | Erfüllt Bewerber die Voraussetzungen? | Entscheidung | Personalabteilung | nein: Absage per E-Mail senden; ja: Bewerbungsgespräch planen und durchführen |
-| Absage per E-Mail senden | E-Mail (sendEmail) | Workflow-System | Bewerbung abgelehnt |
+| Absage per E-Mail senden | E-Mail (sendEmail) | Workflow-System | Bewerbung nach Sichtung abgelehnt |
 | Bewerbungsgespräch planen und durchführen | Mensch | Personalabteilung | Zusage nach Gespräch? |
-| Bewerbung abgelehnt | Ende | Workflow-System |  |
+| Bewerbung nach Sichtung abgelehnt | Ende | Workflow-System |  |
 | Zusage nach Gespräch? | Entscheidung | Personalabteilung | nein: Absage per E-Mail senden; ja: Arbeitsvertrag erstellen und ersten Arbeitstag planen |
-| Absage per E-Mail senden | E-Mail (sendEmail) | Workflow-System | Bewerber abgelehnt |
+| Absage per E-Mail senden | E-Mail (sendEmail) | Workflow-System | Bewerbung nach Gespräch abgelehnt |
 | Arbeitsvertrag erstellen und ersten Arbeitstag planen | Mensch | Personalabteilung | Antwort des Bewerbers zum Vertrag erfassen |
-| Bewerber abgelehnt | Ende | Workflow-System |  |
+| Bewerbung nach Gespräch abgelehnt | Ende | Workflow-System |  |
 | Antwort des Bewerbers zum Vertrag erfassen | Mensch | Personalabteilung | Vertrag vom Bewerber angenommen? |
 | Vertrag vom Bewerber angenommen? | Entscheidung | Personalabteilung | ja: Person erfolgreich eingestellt; nein: Einstellung nicht zustande gekommen |
+| 14 Tage | Frist | Personalabteilung | Vertrag nicht beantwortet |
 | Person erfolgreich eingestellt | Ende | Personalabteilung |  |
 | Einstellung nicht zustande gekommen | Ende | Personalabteilung |  |
+| Vertrag nicht beantwortet | Ende | Personalabteilung |  |
 
 **Startformular:** Position (`position`), Anzahl der Stellen (`headcount`), Frühester Eintrittstermin (`startDate`), Erforderlicher Führerschein (`requiredLicense`), Staplerschein erforderlich (`forkliftLicense`), Begründung des Bedarfs (`reason`).
 
@@ -188,25 +194,68 @@ Eine Bewerbung je Prozessinstanz: Anzeige, Sichtung, Gespräch, Vertrag.
 
 Die Lieferadresse wird an Nominatim, OSRM und Open-Meteo übertragen.
 
-## Prüfung aus vier Blickwinkeln (19.12.2026)
+## Prüfungen beim Start und Abschluss
 
-| Blickwinkel | Befund | Behoben durch |
+| Wo | Regel |
+|---|---|
+| Auftrag, Wertschöpfung | Lieferadresse mit Postleitzahl, Termin nicht in der Vergangenheit |
+| Angebot prüfen | Unbekannte Adresse nur mit Lieferkosten von Hand |
+| Liefertag | Sonntage und bundesweite Feiertage werden übersprungen; die Disposition kann einen anderen Tag eintragen |
+| Reklamation | höchstens die bestellte Menge; Ersatz und Gutschriften werden je Auftrag aufsummiert; abweichende E-Mail wird angezeigt |
+| Recruiting | Eintrittstermin nicht in der Vergangenheit, Kraftfahrer mit Führerschein, Gespräch nicht in der Zukunft |
+
+## Änderungen gegenüber der Konzeption (Aufgabe 2)
+
+Verglichen mit den BPMN-Modellen und der Formularspezifikation der Abgabe vom 06.12.2026. Die vier Prozesse, ihre Lanes, die beiden Teilprozesse und die Felder der Startformulare sind gleich geblieben, soweit unten nichts anderes steht.
+
+### Für alle Prozesse
+
+| Konzeption | Umsetzung | Grund |
 |---|---|---|
-| Kunde | Auftrags-E-Mails wurden nur simuliert | E-Mail-Tasks mit Topic `sendEmail` |
-| Kunde | Absage nannte interne Kreditdaten | neuer Absagetext |
-| Kunde | Späterer Liefertermin ohne Erklärung | E-Mail nennt Wunschtermin und Grund |
-| Kunde | Ersatz zugesagt, aber ohne gefundenen Auftrag liefert niemand | Aufgabe „Lieferauftrag von Hand anlegen“ |
-| Prozessanalyst | Bestätigter Auftrag startete keine Wertschöpfung | Schritt „Lieferauftrag an Wertschöpfung übergeben“ |
-| Prozessanalyst | Kommissionierung auch ohne Wareneingang | Entscheidung „Ware eingegangen?“ |
-| Prozessanalyst | Vier Aufgaben ohne Beschreibung | Beschreibungen ergänzt |
-| Entwickler | Ungültige E-Mail, vergangene Termine wurden angenommen | Prüfung beim Start oder Abschluss |
-| Entwickler | Auftragsnummern konnten doppelt vorkommen | Prüfung gegen die Historie |
-| Geschäftsführung | Angebot außerhalb des Liefergebiets nicht ablehnbar | Entscheidung „Angebot versenden?“ |
-| Geschäftsführung | Gutschrift nach oben unbegrenzt | höchstens der Auftragswert, wenn der Auftrag bekannt ist |
+| Prozess-IDs `AuftragBestellung`, `Wertschoepfung`, `Reklamation`, `Recruiting` | `Process_Order`, `Process_ValueCreation`, `Process_Complaint`, `Process_Recruiting` | Konvention im gemeinsamen Repository |
+| Entscheidungen als Kontrollkästchen | Pflichtauswahl „ja / nein“ | Ein vergessener Haken löste sonst eine Absage aus |
+| E-Mails und REST-Aufrufe als Platzhalter | E-Mails als External Task `sendEmail`, REST-Aufrufe in JavaScript | Umsetzung in Aufgabe 3 |
+| Benutzeraufgaben mit den Eingaben des Vorgängers | zusätzliche Anzeigefelder (Adresse, Termin, Ware, Hinweise) | Alle Angaben zur Bearbeitung sichtbar |
+
+### Auftrag und Bestellung
+
+| Änderung | Grund |
+|---|---|
+| Neue Entscheidung „Angebot versenden?“ mit Absage | Anfragen außerhalb des Liefergebiets müssen ablehnbar sein |
+| Eigenes Ende „Angebot verfallen“ nach 7 Tagen | Ablauf der Frist ist keine Ablehnung durch den Kunden |
+| Neuer Schritt „Lieferauftrag an Wertschöpfung übergeben“ | Auftragsnummer wird vergeben, die Wertschöpfung startet |
+| Kreditlimit und Auftragsjournal sind Benutzeraufgaben statt Software-Roboter | Gilt, bis die Roboter fertig sind |
+| Kreditlimit nimmt Beträge wie `10000` oder `4000,50` an | Verständliche Meldung bei falscher Eingabe |
+
+### Wertschöpfung und Lieferung planen
+
+| Änderung | Grund |
+|---|---|
+| Nachbestellung und Wareneingang sind zwei Aufgaben | Ohne Wareneingang wurde erneut bestellt |
+| Wettergrenzen aus der Preisliste: Zement und Putz/Mörtel weder Regen noch Frost, Gipskarton und Dämmstoffe kein Regen. Konzeption: Zement und Gipskarton kein Regen, Putz/Mörtel kein Frost | Eine Quelle für Preise und Grenzwerte |
+| Haken „witterungsempfindlich“ gilt für jedes Material zusätzlich | Kunde oder Vertrieb kann strenger vorgeben |
+| Sonn- und Feiertage werden übersprungen, die Disposition kann einen anderen Tag eintragen | Kein Liefertag, an dem nicht geliefert wird |
+
+### Service und Reklamation
+
+| Änderung | Grund |
+|---|---|
+| Startformular mit Anrede und Name des Kunden | Persönliche Anrede in den E-Mails |
+| Drei Datei-Uploads für Fotos statt eines Feldes, eigene HTML-Formulare | Form Fields können keine Dateien |
+| Nominatim vor Open-Meteo | Postleitzahl wird in Koordinaten umgewandelt |
+| Neue Aufgabe „Lieferauftrag von Hand anlegen“ mit Entscheidung davor | Ersatz auch ohne Auftrag im System |
+| Mengen- und Gutschriftgrenzen je Auftrag | Keine doppelte Erstattung |
+
+### Recruiting
+
+| Änderung | Grund |
+|---|---|
+| Antwort zum Vertrag verfällt nach 14 Tagen, eigenes Ende | Der Prozess wartet nicht endlos |
+| Prüfung von Eintrittstermin, Führerschein und Gesprächsdatum | Unmögliche Angaben werden abgelehnt |
 
 ## Getestet
 
-28 Prüfungen über REST gegen Camunda 7.23 plus der Zweig „Ware vorrätig“, alle bestanden, keine Störungen: alle Gateway-Zweige des Hauptablaufs, 7-Tage-Frist, abgelehnte Eingaben, Übergaben zwischen den Prozessen. E-Mails liefen auf ein Test-Topic und wurden nicht versendet.
+53 Prüfungen über REST gegen Camunda 7.23, alle bestanden, keine Störungen. Geänderte Formulare und Diagramme im Browser angesehen. E-Mails liefen auf ein Test-Topic und wurden nicht versendet.
 
 ## Bekannte Grenzen
 
@@ -214,7 +263,11 @@ Die Lieferadresse wird an Nominatim, OSRM und Open-Meteo übertragen.
 - Offene Rechnungen sind Beispieldaten, die Preise sind Modellwerte.
 - Eine Recruiting-Instanz bearbeitet genau eine Bewerbung. Bei einer Absage wird für die Stelle neu gestartet; die Anzahl der Stellen steht nur zur Information in der Anzeige.
 - Der E-Mail-Worker des Kurses meldet Versandfehler nicht an Camunda. Eine nicht zustellbare E-Mail wird wiederholt, ohne Störung im Cockpit.
-- Die Gutschriftgrenze greift nicht, wenn der Auftrag nicht im System ist.
+- Mengen- und Gutschriftgrenzen greifen nicht, wenn der Auftrag nicht im System ist.
+- Das Kreditlimit berücksichtigt gleichzeitig laufende Aufträge nicht; unbekannte Kunden gelten als schuldenfrei.
+- Verkehrsmeldungen zeigen die Lage am Tag der Planung, nicht am Liefertag.
+- Fehlermeldungen aus den Prüfungen erscheinen in Tasklist mit technischem Vorspann; der deutsche Grund steht am Ende.
+- Nach Ablauf der Angebots- oder Vertragsfrist geht keine E-Mail hinaus.
 - Die lokale Umgebung ist nicht abgesichert (`demo`/`demo`, REST ohne Anmeldung). Nicht öffentlich erreichbar machen.
 - Die öffentlichen Dienste haben Nutzungsgrenzen und keine Verfügbarkeitszusage.
 - Der Partnertest (3C) steht noch aus.

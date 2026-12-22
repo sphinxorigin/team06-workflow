@@ -39,7 +39,7 @@ try {
   if (route.code !== 'Ok') { throw new Error('OSRM: ' + route.code); }
   distanceKm = Math.round(route.routes[0].distance / 100) / 10;
 } catch (e) {
-  routeNote = 'Entfernung nicht ermittelt (' + e.message + '). Bitte im Angebot pruefen.';
+  routeNote = 'Entfernung nicht ermittelt (' + (e.message || e) + '). Bitte im Angebot pruefen.';
 }
 
 var deliveryCost = 0;
@@ -60,6 +60,9 @@ var netTotal = round2(goodsNet + deliveryCost);
 var vat = round2(netTotal * vatRate);
 var grossTotal = round2(netTotal + vat);
 
+execution.setVariable('offerWarning', distanceKm === null ? 'ACHTUNG: Adresse nicht gefunden. Lieferkosten von Hand eintragen.'
+  : (outOfArea ? 'ACHTUNG: außerhalb des Liefergebiets (' + km(distanceKm) + ').' : 'Keine Hinweise.'));
+execution.setVariable('desiredDateText', String(new (Java.type('java.text.SimpleDateFormat'))('dd.MM.yyyy').format(execution.getVariable('desiredDate'))));
 execution.setVariable('distanceKm', distanceKm === null ? -1 : distanceKm);
 execution.setVariable('outOfArea', outOfArea);
 execution.setVariable('deliveryCost', deliveryCost);

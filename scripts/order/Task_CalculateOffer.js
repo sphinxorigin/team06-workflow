@@ -55,6 +55,7 @@ execution.setVariable('deliveryRules', JSON.stringify(priceList.delivery));
 execution.setVariable('warehouse', JSON.stringify(priceList.warehouse));
 execution.setVariable('weatherSensitiveByList', item.frostSensitive || item.rainSensitive);
 // Display texts for the forms (generated forms show strings)
-execution.setVariable('materialText', quantity + ' ' + item.unit + ' ' + item.name + ' (' + item.product + ')');
+execution.setVariable('materialShort', quantity + ' × ' + item.name + ' (' + item.unit + ')');
+execution.setVariable('materialText', quantity + ' × ' + item.name + ' (' + item.product + ', Einheit: ' + item.unit + ')');
 execution.setVariable('goodsText', quantity + ' x ' + euro(unitPrice) + ' = ' + euro(goodsGross)
   + (discountPercent > 0 ? ', minus ' + discountPercent + ' % Mengenrabatt (' + euro(discountAmount) + ') = ' + euro(goodsNet) : ''));

@@ -4,7 +4,7 @@ Process "Recruiting".
 
 ## Deploy
 
-Deploy `recruiting.bpmn`, then start "Recruiting" in Tasklist. Both rejections are sent by e-mail.
+Deploy `recruiting.bpmn`, then start "Recruiting" in Tasklist. Both rejections are sent by e-mail. Example: Berufskraftfahrer, 2 positions, start date in one month (`DD/MM/YYYY`), Klasse CE. The contract answer expires after 14 days.
 
 ## E-mails
 

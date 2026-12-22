@@ -11,12 +11,12 @@ Deploy `value-creation.bpmn`.
 1. Tasklist → Start process → "Wertschöpfung". Example: order `A-111111`, material Gipskarton, quantity 60, address `Zeppelinstraße 10, 14471 Potsdam`, desired date in 3 days.
 2. Complete "Artikelbestand im Lager prüfen", then "Endgültiges Lieferfenster festlegen", picking, delivery and confirmation.
 
-Test help: set the variable `simulateBadWeather` or `simulateJam` to `true`.
+Test help: while "Artikelbestand im Lager prüfen" is open, add the Boolean variable `simulateBadWeather` or `simulateJam` = `true` to the instance in Cockpit.
 
 ## Behaviour
 
-- Weather: Open-Meteo forecast for the planned day. Rain from 1.0 mm, frost at 0 °C or below. Which material is sensitive comes from the price list. After 10 unsuitable days the process continues with a warning.
-- Traffic: warnings, closures and road works within 2 km of the OSRM route from the warehouse, at most four motorways.
+- Weather: Open-Meteo forecast for the planned day. Rain from 1.0 mm, frost at 0 °C or below. Which material is sensitive comes from the price list. After 10 unsuitable days the process continues with a warning. Sundays and nationwide holidays are skipped. The dispatcher can enter another day. The start form tick "witterungsempfindlich" applies the limits to any material.
+- Traffic: warnings, closures and road works within 2 km of the OSRM route from the warehouse, at most six motorways, status of the planning day.
 - If a service fails, the process continues and shows the reason.
 
 ## E-mails

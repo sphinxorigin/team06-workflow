@@ -4,8 +4,8 @@
 
   <div class="form-group">
     <label for="orderNumber">Auftragsnummer *</label>
-    <input id="orderNumber" name="orderNumber" class="form-control" cam-variable-name="orderNumber" cam-variable-type="String" required pattern="A-\d{6}">
-    <p class="help-block">Format A-123456</p>
+    <input id="orderNumber" name="orderNumber" class="form-control" cam-variable-name="orderNumber" cam-variable-type="String" required pattern="A-\d{6}(-E\d*)?">
+    <p class="help-block">Format A-123456, Ersatzlieferung A-123456-E</p>
     <p class="help-block" id="lookupInfo"></p>
   </div>
   <div class="form-group">
@@ -93,10 +93,10 @@
     camForm.formElement.find('#orderNumber').on('change', function () {
       var nr = this.value.trim();
       var info = camForm.formElement.find('#lookupInfo');
-      if (!/^A-\d{6}$/.test(nr)) { info.text(''); return; }
+      if (!/^A-\d{6}$/.test(nr.replace(/-E\d*$/, ''))) { info.text(''); return; }
       var base = '/engine-rest/history/variable-instance?';
       var get = function (query) { return fetch(base + query).then(function (r) { return r.json(); }); };
-      get('variableName=orderNumber&variableValue=' + encodeURIComponent(nr)).then(function (hits) {
+      get('variableName=orderNumber&variableValue=' + encodeURIComponent(nr.replace(/-E\d*$/, ''))).then(function (hits) {
         var hit = hits.filter(function (h) { return h.processDefinitionKey === 'Process_Order'; })[0];
         if (!hit && info.data('filled')) {
           // vorher übernommene Daten eines anderen Auftrags entfernen
@@ -109,10 +109,15 @@
             var v = vars.filter(function (x) { return x.name === n; })[0];
             if (v) { camForm.formElement.find('#' + n).val(v.value).trigger('input').trigger('change'); }
           });
-          info.text('Daten aus dem Auftrag übernommen. Bitte prüfen.'); info.data('filled', true);
+          info.text('E-Mail-Adresse aus dem Auftrag übernommen. Bitte prüfen.'); info.data('filled', true);
         });
       }).catch(function () { info.text('Auftragsdaten nicht abrufbar. Bitte von Hand eintragen.'); });
     });
+
+    // Ein Lieferdatum in der Zukunft gleich am Feld melden.
+    var dateInput = camForm.formElement.find('#deliveryDateInput');
+    var today = new Date(); today = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    dateInput.attr('max', today).after('<p class="help-block">Bis heute. Eine künftige Lieferung kann nicht reklamiert werden.</p>');
 
     // Das Datumsfeld liefert nur JJJJ-MM-TT, Camunda erwartet Datum mit Uhrzeit.
     camForm.on('submit', function () {

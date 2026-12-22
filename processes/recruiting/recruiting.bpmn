@@ -6,32 +6,36 @@
   <bpmn:process id="Process_Recruiting" name="Recruiting" isExecutable="true" camunda:historyTimeToLive="30">
     <bpmn:laneSet id="LaneSet_Rec">
       <bpmn:lane id="Lane_Leitung" name="Lager- / Fuhrparkleitung"><bpmn:flowNodeRef>Start_StaffNeed</bpmn:flowNodeRef></bpmn:lane>
-      <bpmn:lane id="Lane_Personal" name="Personalabteilung"><bpmn:flowNodeRef>Task_PublishJobAd</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_ScreenApplication</bpmn:flowNodeRef><bpmn:flowNodeRef>GW1</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Interview</bpmn:flowNodeRef><bpmn:flowNodeRef>GW2</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateContract</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_RecordAnswer</bpmn:flowNodeRef><bpmn:flowNodeRef>GW3</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Eingestellt</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Vertrag</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Personal" name="Personalabteilung"><bpmn:flowNodeRef>Task_PublishJobAd</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_ScreenApplication</bpmn:flowNodeRef><bpmn:flowNodeRef>GW1</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Interview</bpmn:flowNodeRef><bpmn:flowNodeRef>GW2</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateContract</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_RecordAnswer</bpmn:flowNodeRef><bpmn:flowNodeRef>End_NoAnswer</bpmn:flowNodeRef><bpmn:flowNodeRef>Timer_Contract</bpmn:flowNodeRef><bpmn:flowNodeRef>GW3</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Eingestellt</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Vertrag</bpmn:flowNodeRef></bpmn:lane>
       <bpmn:lane id="Lane_System" name="Workflow-System"><bpmn:flowNodeRef>Task_SendRejection</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abg1</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendRejectionAfterInterview</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abg2</bpmn:flowNodeRef></bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_StaffNeed" name="Stellenbedarf gemeldet">
-      <bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:executionListener event="start"><camunda:script scriptFormat="javascript"><![CDATA[var iso = new (Java.type("java.text.SimpleDateFormat"))("yyyy-MM-dd");
+if (String(iso.format(execution.getVariable("startDate"))) < String(iso.format(new (Java.type("java.util.Date"))()))) { throw new Error("Der Eintrittstermin liegt in der Vergangenheit."); }
+if (String(execution.getVariable("position")) === "Berufskraftfahrer" && String(execution.getVariable("requiredLicense")) === "keiner") {
+  throw new Error("Berufskraftfahrer brauchen mindestens die Führerscheinklasse C.");
+}]]></camunda:script></camunda:executionListener>
         <camunda:formData>
-          <camunda:formField id="position" label="Position" type="enum">
+          <camunda:formField id="position" label="Position *" type="enum">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
             </camunda:validation>
             <camunda:value id="Lagerist" name="Lagerist" />
             <camunda:value id="Berufskraftfahrer" name="Berufskraftfahrer" />
           </camunda:formField>
-          <camunda:formField id="headcount" label="Anzahl der Stellen" type="long">
+          <camunda:formField id="headcount" label="Anzahl der Stellen *" type="long">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
               <camunda:constraint name="min" config="1" />
-              <camunda:constraint name="max" config="10" />
+              <camunda:constraint name="max" config="11" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="startDate" label="Frühester Eintrittstermin" type="date">
+          <camunda:formField id="startDate" label="Frühester Eintrittstermin (TT/MM/JJJJ) *" type="date">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="requiredLicense" label="Erforderlicher Führerschein" type="enum">
+          <camunda:formField id="requiredLicense" label="Erforderlicher Führerschein *" type="enum">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
             </camunda:validation>
@@ -40,7 +44,7 @@
             <camunda:value id="Klasse CE" name="Klasse CE" />
           </camunda:formField>
           <camunda:formField id="forkliftLicense" label="Staplerschein erforderlich" type="boolean" defaultValue="false" />
-          <camunda:formField id="reason" label="Begründung des Bedarfs" type="string">
+          <camunda:formField id="reason" label="Begründung des Bedarfs *" type="string">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
               <camunda:constraint name="minlength" config="10" />
@@ -51,10 +55,10 @@
       </bpmn:extensionElements>
       <bpmn:outgoing>F1</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:userTask id="Task_PublishJobAd" name="Stellenanzeige erstellen und veröffentlichen" camunda:candidateGroups="camunda-admin">
+    <bpmn:userTask id="Task_PublishJobAd" name="Stellenanzeige erstellen und veröffentlichen" camunda:candidateGroups="personal">
       <bpmn:documentation>Erstellen Sie die Stellenanzeige zum gemeldeten Bedarf und veröffentlichen Sie sie.</bpmn:documentation>
       <bpmn:extensionElements>
-        <camunda:formData>
+        <camunda:formData><camunda:formField id="forkliftLicense" label="Staplerschein erforderlich" type="boolean"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField>
           <camunda:formField id="position" label="Position" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" config="true" />
@@ -80,7 +84,7 @@
               <camunda:constraint name="readonly" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="adText" label="Text der Stellenanzeige" type="string">
+          <camunda:formField id="adText" label="Text der Stellenanzeige *" type="string">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
               <camunda:constraint name="minlength" config="20" />
@@ -92,9 +96,10 @@
       <bpmn:incoming>F1</bpmn:incoming>
       <bpmn:outgoing>F2</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:userTask id="Task_ScreenApplication" name="Bewerbungen sichten und Pflichtvoraussetzungen prüfen" camunda:candidateGroups="camunda-admin">
+    <bpmn:userTask id="Task_ScreenApplication" name="Bewerbungen sichten und Pflichtvoraussetzungen prüfen" camunda:candidateGroups="personal">
       <bpmn:documentation>Sichten Sie die Bewerbung und prüfen Sie die Pflichtvoraussetzungen, vor allem den Führerschein und bei Bedarf den Staplerschein.</bpmn:documentation>
-      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var mail = String(task.getVariable("applicantEmail") || "").trim();
+      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var c = task.getVariable("qualifiedChoice");
+if (c != null) { task.setVariable("qualified", String(c) == "ja"); }]]></camunda:script></camunda:taskListener><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var mail = String(task.getVariable("applicantEmail") || "").trim();
 if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail-Adresse '" + mail + "' ist ungültig."); }]]></camunda:script></camunda:taskListener>
         <camunda:formData>
           <camunda:formField id="position" label="Position" type="string">
@@ -117,18 +122,18 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
               <camunda:constraint name="readonly" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="applicantName" label="Name des Bewerbers" type="string">
+          <camunda:formField id="applicantName" label="Name des Bewerbers *" type="string">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
               <camunda:constraint name="maxlength" config="100" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="applicantEmail" label="E-Mail des Bewerbers" type="string">
+          <camunda:formField id="applicantEmail" label="E-Mail des Bewerbers *" type="string">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
-            </camunda:validation>
+            <camunda:constraint name="maxlength" config="500" /></camunda:validation>
           </camunda:formField>
-          <camunda:formField id="qualified" label="Bewerber erfüllt die Voraussetzungen" type="boolean" defaultValue="false" />
+          <camunda:formField id="qualifiedChoice" label="Bewerber erfüllt die Voraussetzungen *" type="enum"><camunda:value id="ja" name="ja" /><camunda:value id="nein" name="nein" /><camunda:validation><camunda:constraint name="required" /></camunda:validation></camunda:formField>
           <camunda:formField id="checkNote" label="Anmerkung zur Prüfung" type="string">
             <camunda:validation>
               <camunda:constraint name="maxlength" config="500" />
@@ -144,10 +149,14 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
       <bpmn:outgoing>F4</bpmn:outgoing>
       <bpmn:outgoing>F5</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:userTask id="Task_Interview" name="Bewerbungsgespräch planen und durchführen" camunda:candidateGroups="camunda-admin">
+    <bpmn:userTask id="Task_Interview" name="Bewerbungsgespräch planen und durchführen" camunda:candidateGroups="personal">
       <bpmn:documentation>Planen Sie das Bewerbungsgespräch, führen Sie es durch und halten Sie fest, ob Sie dem Bewerber eine Zusage geben.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <camunda:formData>
+      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var iso = new (Java.type("java.text.SimpleDateFormat"))("yyyy-MM-dd");
+if (String(iso.format(task.getVariable("interviewDate"))) > String(iso.format(new (Java.type("java.util.Date"))()))) {
+  throw new Error("Das Gespräch liegt in der Zukunft. Bitte die Aufgabe erst nach dem Gespräch abschließen.");
+}]]></camunda:script></camunda:taskListener><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var c = task.getVariable("offerContractChoice");
+if (c != null) { task.setVariable("offerContract", String(c) == "ja"); }]]></camunda:script></camunda:taskListener>
+        <camunda:formData><camunda:formField id="applicantEmail" label="E-Mail des Bewerbers" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField>
           <camunda:formField id="applicantName" label="Name des Bewerbers" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" config="true" />
@@ -158,7 +167,7 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
               <camunda:constraint name="readonly" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="interviewDate" label="Termin des Gesprächs" type="date">
+          <camunda:formField id="interviewDate" label="Termin des Gesprächs (TT/MM/JJJJ) *" type="date">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
             </camunda:validation>
@@ -168,7 +177,7 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
               <camunda:constraint name="maxlength" config="500" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="offerContract" label="Zusage nach dem Gespräch" type="boolean" defaultValue="false" />
+          <camunda:formField id="offerContractChoice" label="Zusage nach dem Gespräch *" type="enum"><camunda:value id="ja" name="ja" /><camunda:value id="nein" name="nein" /><camunda:validation><camunda:constraint name="required" /></camunda:validation></camunda:formField>
         </camunda:formData>
       </bpmn:extensionElements>
       <bpmn:incoming>F5</bpmn:incoming>
@@ -179,7 +188,7 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
       <bpmn:outgoing>F7</bpmn:outgoing>
       <bpmn:outgoing>F8</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:userTask id="Task_CreateContract" name="Arbeitsvertrag erstellen und ersten Arbeitstag planen" camunda:candidateGroups="camunda-admin">
+    <bpmn:userTask id="Task_CreateContract" name="Arbeitsvertrag erstellen und ersten Arbeitstag planen" camunda:candidateGroups="personal">
       <bpmn:documentation>Erstellen Sie den Arbeitsvertrag und planen Sie den ersten Arbeitstag.</bpmn:documentation>
       <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[if (task.getVariable("firstWorkDay").getTime() < task.getVariable("startDate").getTime()) {
   throw new Error("Der erste Arbeitstag liegt vor dem frühesten Eintrittstermin.");
@@ -200,7 +209,7 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
               <camunda:constraint name="readonly" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="firstWorkDay" label="Erster Arbeitstag" type="date">
+          <camunda:formField id="firstWorkDay" label="Erster Arbeitstag (TT/MM/JJJJ) *" type="date">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
             </camunda:validation>
@@ -210,9 +219,10 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
       <bpmn:incoming>F8</bpmn:incoming>
       <bpmn:outgoing>F9</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:userTask id="Task_RecordAnswer" name="Antwort des Bewerbers zum Vertrag erfassen" camunda:candidateGroups="camunda-admin">
+    <bpmn:userTask id="Task_RecordAnswer" name="Antwort des Bewerbers zum Vertrag erfassen" camunda:candidateGroups="personal">
       <bpmn:documentation>Erfassen Sie, ob der Bewerber den Arbeitsvertrag angenommen hat.</bpmn:documentation>
-      <bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var c = task.getVariable("contractAcceptedChoice");
+if (c != null) { task.setVariable("contractAccepted", String(c) == "ja"); }]]></camunda:script></camunda:taskListener>
         <camunda:formData>
           <camunda:formField id="applicantName" label="Name des Bewerbers" type="string">
             <camunda:validation>
@@ -224,7 +234,7 @@ if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(mail)) { throw new Error("Die E-Mail
               <camunda:constraint name="readonly" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="contractAccepted" label="Bewerber hat den Vertrag angenommen" type="boolean" defaultValue="false" />
+          <camunda:formField id="contractAcceptedChoice" label="Bewerber hat den Vertrag angenommen *" type="enum"><camunda:value id="ja" name="ja" /><camunda:value id="nein" name="nein" /><camunda:validation><camunda:constraint name="required" /></camunda:validation></camunda:formField>
         </camunda:formData>
       </bpmn:extensionElements>
       <bpmn:incoming>F9</bpmn:incoming>
@@ -253,7 +263,7 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
       <bpmn:incoming>F4</bpmn:incoming>
       <bpmn:outgoing>F13</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="End_Abg1" name="Bewerbung abgelehnt">
+    <bpmn:endEvent id="End_Abg1" name="Bewerbung nach Sichtung abgelehnt">
       <bpmn:incoming>F13</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:serviceTask id="Task_SendRejectionAfterInterview" name="Absage per E-Mail senden" camunda:type="external" camunda:topic="sendEmail">
@@ -268,10 +278,10 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
       <bpmn:incoming>F7</bpmn:incoming>
       <bpmn:outgoing>F14</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="End_Abg2" name="Bewerber abgelehnt">
+    <bpmn:endEvent id="End_Abg2" name="Bewerbung nach Gespräch abgelehnt">
       <bpmn:incoming>F14</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sequenceFlow id="F1" sourceRef="Start_StaffNeed" targetRef="Task_PublishJobAd" />
+    <bpmn:boundaryEvent id="Timer_Contract" name="14 Tage" attachedToRef="Task_RecordAnswer"><bpmn:outgoing>Flow_NoAnswer</bpmn:outgoing><bpmn:timerEventDefinition id="TimerDef_Contract"><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P14D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent><bpmn:endEvent id="End_NoAnswer" name="Vertrag nicht beantwortet"><bpmn:incoming>Flow_NoAnswer</bpmn:incoming></bpmn:endEvent><bpmn:sequenceFlow id="F1" sourceRef="Start_StaffNeed" targetRef="Task_PublishJobAd" />
     <bpmn:sequenceFlow id="F2" sourceRef="Task_PublishJobAd" targetRef="Task_ScreenApplication" />
     <bpmn:sequenceFlow id="F3" sourceRef="Task_ScreenApplication" targetRef="GW1" />
     <bpmn:sequenceFlow id="F4" name="nein" sourceRef="GW1" targetRef="Task_SendRejection">
@@ -297,7 +307,7 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F13" sourceRef="Task_SendRejection" targetRef="End_Abg1" />
     <bpmn:sequenceFlow id="F14" sourceRef="Task_SendRejectionAfterInterview" targetRef="End_Abg2" />
-    <bpmn:textAnnotation id="Note_Start">
+    <bpmn:sequenceFlow id="Flow_NoAnswer" sourceRef="Timer_Contract" targetRef="End_NoAnswer" /><bpmn:textAnnotation id="Note_Start">
       <bpmn:text>Startformular Stellenbedarf für Lagerist oder Berufskraftfahrer</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:association id="Assoc_Start" sourceRef="Start_StaffNeed" targetRef="Note_Start" />
@@ -478,6 +488,6 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
         <di:waypoint x="1065" y="510" />
         <di:waypoint x="1127" y="510" />
       </bpmndi:BPMNEdge>
-    </bpmndi:BPMNPlane>
+    <bpmndi:BPMNShape id="Timer_Contract_di" bpmnElement="Timer_Contract"><dc:Bounds x="1285" y="292" width="36" height="36" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="End_NoAnswer_di" bpmnElement="End_NoAnswer"><dc:Bounds x="1365" y="350" width="36" height="36" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="Flow_NoAnswer_di" bpmnElement="Flow_NoAnswer"><di:waypoint x="1303" y="328" /><di:waypoint x="1303" y="368" /><di:waypoint x="1365" y="368" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

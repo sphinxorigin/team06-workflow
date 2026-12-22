@@ -5,9 +5,9 @@
   </bpmn:collaboration>
   <bpmn:process id="Process_Complaint" name="Service und Reklamation" isExecutable="true" camunda:historyTimeToLive="30">
     <bpmn:laneSet id="LaneSet_Service">
-      <bpmn:lane id="Lane_Service" name="Kundenservice"><bpmn:flowNodeRef>Start_Complaint</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CheckComplaint</bpmn:flowNodeRef><bpmn:flowNodeRef>GW1</bpmn:flowNodeRef><bpmn:flowNodeRef>GW2</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Service" name="Kundenservice"><bpmn:flowNodeRef>Start_Complaint</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CheckComplaint</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateDeliveryManually</bpmn:flowNodeRef><bpmn:flowNodeRef>GW1</bpmn:flowNodeRef><bpmn:flowNodeRef>GW2</bpmn:flowNodeRef></bpmn:lane>
       <bpmn:lane id="Lane_Lager" name="Lager"><bpmn:flowNodeRef>Task_ProvideDeliveryNote</bpmn:flowNodeRef></bpmn:lane>
-      <bpmn:lane id="Lane_System" name="Workflow-System"><bpmn:flowNodeRef>Task_FetchWeather</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendRejection</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgelehnt</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateReplacementOrder</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateDeliveryManually</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_ReplacementStarted</bpmn:flowNodeRef><bpmn:flowNodeRef>GW3</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendClosingMail</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgeschlossen</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Workflow-System"><bpmn:flowNodeRef>Task_FetchWeather</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendRejection</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgelehnt</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CreateReplacementOrder</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_ReplacementStarted</bpmn:flowNodeRef><bpmn:flowNodeRef>GW3</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_SendClosingMail</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Abgeschlossen</bpmn:flowNodeRef></bpmn:lane>
       <bpmn:lane id="Lane_Buchhaltung" name="Buchhaltung"><bpmn:flowNodeRef>Task_CreateCredit</bpmn:flowNodeRef></bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_Complaint" name="Reklamation ist eingegangen" camunda:formKey="embedded:deployment:service-start.html"><bpmn:extensionElements><camunda:executionListener event="start"><camunda:script scriptFormat="javascript"><![CDATA[function requireMail(name) {
@@ -16,11 +16,53 @@
 }
 function day(d) { return String(new (Java.type("java.text.SimpleDateFormat"))("yyyy-MM-dd").format(d)); }
 var TODAY = day(new (Java.type("java.util.Date"))());
+function base(nr) { return String(nr).replace(/-E[0-9]*$/, ""); }
+function findOrder(history, nr) {
+  var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderNumber", base(nr)).list();
+  for (var i = 0; i < hits.size(); i++) {
+    var p = history.createHistoricProcessInstanceQuery().processInstanceId(hits.get(i).getProcessInstanceId()).singleResult();
+    if (p != null && p.getProcessDefinitionKey() == "Process_Order") {
+      var v = {}, list = history.createHistoricVariableInstanceQuery().processInstanceId(p.getId()).list();
+      for (var j = 0; j < list.size(); j++) { v[list.get(j).getName()] = list.get(j).getValue(); }
+      return v;
+    }
+  }
+  return null;
+}
+// Sum of one variable over all other complaints for the same order.
+function previous(history, nr, name, own) {
+  var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderBase", base(nr)).list(), sum = 0;
+  for (var i = 0; i < hits.size(); i++) {
+    var id = hits.get(i).getProcessInstanceId();
+    if (String(id) == String(own)) { continue; }
+    var v = history.createHistoricVariableInstanceQuery().processInstanceId(id).variableName(name).singleResult();
+    if (v != null) { sum += Number(v.getValue()); }
+  }
+  return Math.round(sum * 100) / 100;
+}
 requireMail("customerEmail");
+var nr = String(execution.getVariable("orderNumber"));
+if (!/^A-[0-9]{6}(-E[0-9]*)?$/.test(nr)) { throw new Error("Die Auftragsnummer hat das Format A-123456."); }
+var quantity = Number(execution.getVariable("quantity"));
+if (!(quantity >= 1)) { throw new Error("Die Menge muss mindestens 1 sein."); }
+var history = execution.getProcessEngineServices().getHistoryService();
+var order = findOrder(history, nr);
+var info = "Kein Auftrag zu dieser Nummer im System. Angaben selbst prüfen.";
+if (order != null) {
+  if (quantity > Number(order.quantity)) { throw new Error("Bestellt wurden nur " + order.quantity + " Stück."); }
+  info = "Bestellt: " + order.materialText + ". Auftragswert: " + Number(order.grossTotal).toFixed(2).replace(".", ",") + " EUR. Bisher ersetzt: "
+    + previous(history, nr, "replacedQuantity", execution.getProcessInstanceId()) + " Stück, gutgeschrieben: "
+    + previous(history, nr, "creditedAmount", execution.getProcessInstanceId()).toFixed(2).replace(".", ",") + " EUR.";
+  if (String(order.customerEmail).toLowerCase() !== String(execution.getVariable("customerEmail")).toLowerCase()) {
+    info = "ACHTUNG: E-Mail weicht vom Auftrag ab. " + info;
+  }
+}
+execution.setVariable("orderBase", base(nr));
+execution.setVariable("orderInfo", info);
 if (day(execution.getVariable("deliveryDate")) > TODAY) { throw new Error("Das Lieferdatum liegt in der Zukunft."); }]]></camunda:script></camunda:executionListener></bpmn:extensionElements>
       <bpmn:outgoing>F1</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:userTask id="Task_ProvideDeliveryNote" name="Lieferschein bereitstellen" camunda:candidateGroups="camunda-admin">
+    <bpmn:userTask id="Task_ProvideDeliveryNote" name="Lieferschein bereitstellen" camunda:candidateGroups="lager">
       <bpmn:documentation>Suchen Sie den Lieferschein zum Auftrag heraus und tragen Sie seine Nummer ein.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
@@ -39,7 +81,7 @@ if (day(execution.getVariable("deliveryDate")) > TODAY) { throw new Error("Das L
               <camunda:constraint name="readonly" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="deliveryNoteNumber" label="Nummer des Lieferscheins" type="string">
+          <camunda:formField id="deliveryNoteNumber" label="Nummer des Lieferscheins *" type="string">
             <camunda:validation>
               <camunda:constraint name="required" config="true" />
               <camunda:constraint name="maxlength" config="30" />
@@ -105,8 +147,49 @@ execution.setVariable("weatherAvailable", available);
 // Gutschriftbetrag vorbelegen, damit die Abschluss-E-Mail auch bei Ersatzlieferung einen Wert hat.
 execution.setVariable("creditAmount", 0);]]></bpmn:script>
     </bpmn:scriptTask>
-    <bpmn:userTask id="Task_CheckComplaint" name="Reklamation prüfen" camunda:candidateGroups="camunda-admin" camunda:formKey="embedded:deployment:service-pruefen.html">
-      <bpmn:documentation>Prüfen Sie die Fotos, den Lieferschein und die Wetterdaten. Entscheiden Sie, ob die Reklamation berechtigt ist, und wählen Sie bei einer berechtigten Reklamation die Lösung. Begründen Sie die Entscheidung.</bpmn:documentation>
+    <bpmn:userTask id="Task_CheckComplaint" name="Reklamation prüfen" camunda:candidateGroups="kundenservice" camunda:formKey="embedded:deployment:service-pruefen.html">
+      <bpmn:documentation>Prüfen Sie die Fotos, den Lieferschein und die Wetterdaten. Entscheiden Sie, ob die Reklamation berechtigt ist, und wählen Sie bei einer berechtigten Reklamation die Lösung. Begründen Sie die Entscheidung.</bpmn:documentation><bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[function base(nr) { return String(nr).replace(/-E[0-9]*$/, ""); }
+function findOrder(history, nr) {
+  var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderNumber", base(nr)).list();
+  for (var i = 0; i < hits.size(); i++) {
+    var p = history.createHistoricProcessInstanceQuery().processInstanceId(hits.get(i).getProcessInstanceId()).singleResult();
+    if (p != null && p.getProcessDefinitionKey() == "Process_Order") {
+      var v = {}, list = history.createHistoricVariableInstanceQuery().processInstanceId(p.getId()).list();
+      for (var j = 0; j < list.size(); j++) { v[list.get(j).getName()] = list.get(j).getValue(); }
+      return v;
+    }
+  }
+  return null;
+}
+// Sum of one variable over all other complaints for the same order.
+function previous(history, nr, name, own) {
+  var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderBase", base(nr)).list(), sum = 0;
+  for (var i = 0; i < hits.size(); i++) {
+    var id = hits.get(i).getProcessInstanceId();
+    if (String(id) == String(own)) { continue; }
+    var v = history.createHistoricVariableInstanceQuery().processInstanceId(id).variableName(name).singleResult();
+    if (v != null) { sum += Number(v.getValue()); }
+  }
+  return Math.round(sum * 100) / 100;
+}
+var c = task.getVariable("complaintJustifiedChoice");
+if (c != null) { task.setVariable("complaintJustified", String(c) == "ja"); }
+var note = String(task.getVariable("decisionNote") || "").trim();
+if (note === "") { throw new Error("Bitte die Entscheidung begründen."); }
+if (task.getVariable("complaintJustified") == true) {
+  var resolution = String(task.getVariable("resolution") || "");
+  if (resolution !== "Gutschrift" && resolution !== "Ersatzlieferung") { throw new Error("Bitte Gutschrift oder Ersatzlieferung wählen."); }
+  if (resolution === "Ersatzlieferung") {
+    var history = task.getProcessEngineServices().getHistoryService();
+    var nr = String(task.getVariable("orderNumber"));
+    var order = findOrder(history, nr);
+    var quantity = Number(task.getVariable("quantity"));
+    if (order != null && previous(history, nr, "replacedQuantity", task.getProcessInstanceId()) + quantity > Number(order.quantity)) {
+      throw new Error("Mit früheren Ersatzlieferungen wäre mehr ersetzt als bestellt (" + order.quantity + " Stück).");
+    }
+    task.setVariable("replacedQuantity", quantity);
+  }
+}]]></camunda:script></camunda:taskListener></bpmn:extensionElements>
       <bpmn:incoming>F3</bpmn:incoming>
       <bpmn:outgoing>F4</bpmn:outgoing>
     </bpmn:userTask>
@@ -187,18 +270,45 @@ execution.setVariable("replacementNote", note);
 execution.setVariable("replacementStarted", note.indexOf("gestartet.") > 0);
 ]]></bpmn:script>
     </bpmn:scriptTask>
-    <bpmn:userTask id="Task_CreateCredit" name="Gutschrift erstellen" camunda:candidateGroups="camunda-admin">
+    <bpmn:userTask id="Task_CreateCredit" name="Gutschrift erstellen" camunda:candidateGroups="buchhaltung">
       <bpmn:documentation>Erstellen Sie die Gutschrift für den Kunden und tragen Sie den Gutschriftbetrag ein.</bpmn:documentation>
-      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[// A credit note must not exceed the gross value of the original order (if the order is known).
-var history = task.getProcessEngineServices().getHistoryService();
-var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderNumber", String(task.getVariable("orderNumber"))).list();
-for (var i = 0; i < hits.size(); i++) {
-  var total = history.createHistoricVariableInstanceQuery().processInstanceId(hits.get(i).getProcessInstanceId()).variableName("grossTotal").singleResult();
-  if (total != null && Number(task.getVariable("creditAmount")) > Number(total.getValue())) {
-    throw new Error("Die Gutschrift ist höher als der Auftragswert von " + total.getValue() + " Euro.");
+      <bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[function base(nr) { return String(nr).replace(/-E[0-9]*$/, ""); }
+function findOrder(history, nr) {
+  var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderNumber", base(nr)).list();
+  for (var i = 0; i < hits.size(); i++) {
+    var p = history.createHistoricProcessInstanceQuery().processInstanceId(hits.get(i).getProcessInstanceId()).singleResult();
+    if (p != null && p.getProcessDefinitionKey() == "Process_Order") {
+      var v = {}, list = history.createHistoricVariableInstanceQuery().processInstanceId(p.getId()).list();
+      for (var j = 0; j < list.size(); j++) { v[list.get(j).getName()] = list.get(j).getValue(); }
+      return v;
+    }
   }
-}]]></camunda:script></camunda:taskListener>
-        <camunda:formData>
+  return null;
+}
+// Sum of one variable over all other complaints for the same order.
+function previous(history, nr, name, own) {
+  var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderBase", base(nr)).list(), sum = 0;
+  for (var i = 0; i < hits.size(); i++) {
+    var id = hits.get(i).getProcessInstanceId();
+    if (String(id) == String(own)) { continue; }
+    var v = history.createHistoricVariableInstanceQuery().processInstanceId(id).variableName(name).singleResult();
+    if (v != null) { sum += Number(v.getValue()); }
+  }
+  return Math.round(sum * 100) / 100;
+}
+var amount = task.getVariable("creditAmountText") != null ? String(task.getVariable("creditAmountText")).trim() : String(task.getVariable("creditAmount"));
+if (!/^[0-9]{1,6}([.,][0-9]{1,2})?$/.test(amount)) { throw new Error("Betrag bitte als Zahl angeben, z. B. 49,90."); }
+var value = Number(amount.replace(",", "."));
+if (!(value > 0)) { throw new Error("Die Gutschrift muss größer als 0 sein."); }
+var history = task.getProcessEngineServices().getHistoryService();
+var nr = String(task.getVariable("orderNumber"));
+var order = findOrder(history, nr);
+if (order != null && value + previous(history, nr, "creditedAmount", task.getProcessInstanceId()) > Number(order.grossTotal) + 0.001) {
+  throw new Error("Zusammen mit früheren Gutschriften höher als der Auftragswert von " + order.grossTotal + " Euro.");
+}
+task.setVariable("creditAmount", value);
+task.setVariable("creditedAmount", value);]]></camunda:script></camunda:taskListener>
+        <camunda:formData><camunda:formField id="orderInfo" label="Auftrag" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField>
           <camunda:formField id="orderNumber" label="Auftragsnummer" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" config="true" />
@@ -219,12 +329,7 @@ for (var i = 0; i < hits.size(); i++) {
               <camunda:constraint name="readonly" config="true" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="creditAmount" label="Gutschriftbetrag in Euro" type="long">
-            <camunda:validation>
-              <camunda:constraint name="required" config="true" />
-              <camunda:constraint name="min" config="1" />
-            </camunda:validation>
-          </camunda:formField>
+          <camunda:formField id="creditAmountText" label="Betrag der Gutschrift in Euro, z. B. 49,90 *" type="string"><camunda:validation><camunda:constraint name="required" /><camunda:constraint name="maxlength" config="10" /></camunda:validation></camunda:formField>
         </camunda:formData>
       </bpmn:extensionElements>
       <bpmn:incoming>F9</bpmn:incoming>
@@ -251,7 +356,7 @@ if (execution.getVariable("resolution") == "Ersatzlieferung") {
   result = "Wir erkennen Ihre Reklamation an und liefern Ersatz. Ihre neue Lieferauftragsnummer lautet " + execution.getVariable("replacementOrderNumber") + ".";
   nextStep = "Den Liefertermin teilen wir Ihnen gesondert mit. Bei Fragen ist unser Kundenservice für Sie da.";
 } else {
-  result = "Wir erkennen Ihre Reklamation an und schreiben Ihnen " + execution.getVariable("creditAmount") + " Euro gut.";
+  result = "Wir erkennen Ihre Reklamation an und schreiben Ihnen " + Number(execution.getVariable("creditAmount")).toFixed(2).replace(".", ",") + " Euro gut.";
   nextStep = "Damit ist Ihr Fall abgeschlossen. Bei Fragen ist unser Kundenservice für Sie da.";
 }
 var mailText = greeting + ",\n\nvielen Dank für Ihre Meldung. Wir haben Ihre Reklamation zu " + execution.getVariable("quantity") + " × " + execution.getVariable("articleDescription") + " (Lieferung am " + delivery + ") geprüft.\n\n"
@@ -268,7 +373,14 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
     <bpmn:endEvent id="End_Abgeschlossen" name="Reklamation ist abgeschlossen">
       <bpmn:incoming>F13</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:exclusiveGateway id="Gateway_ReplacementStarted" name="Lieferauftrag gestartet?"><bpmn:incoming>F10</bpmn:incoming><bpmn:outgoing>Flow_ReplYes</bpmn:outgoing><bpmn:outgoing>Flow_ReplNo</bpmn:outgoing></bpmn:exclusiveGateway><bpmn:userTask id="Task_CreateDeliveryManually" name="Lieferauftrag von Hand anlegen" camunda:candidateGroups="camunda-admin"><bpmn:documentation>Der ursprüngliche Auftrag wurde nicht gefunden. Starten Sie in der Tasklist den Prozess Wertschöpfung mit der neuen Lieferauftragsnummer und bestätigen Sie das hier.</bpmn:documentation><bpmn:extensionElements><camunda:formData><camunda:formField id="replacementOrderNumber" label="Neue Lieferauftragsnummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="orderNumber" label="Ursprüngliche Auftragsnummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="articleDescription" label="Artikel" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="quantity" label="Menge" type="long"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="manualDeliveryNote" label="Womit wurde die Lieferung angelegt?" type="string"><camunda:validation><camunda:constraint name="required" /><camunda:constraint name="minlength" config="3" /></camunda:validation></camunda:formField></camunda:formData></bpmn:extensionElements><bpmn:incoming>Flow_ReplNo</bpmn:incoming><bpmn:outgoing>Flow_ReplDone</bpmn:outgoing></bpmn:userTask><bpmn:sequenceFlow id="F1" sourceRef="Start_Complaint" targetRef="Task_ProvideDeliveryNote" />
+    <bpmn:exclusiveGateway id="Gateway_ReplacementStarted" name="Lieferauftrag gestartet?"><bpmn:incoming>F10</bpmn:incoming><bpmn:outgoing>Flow_ReplYes</bpmn:outgoing><bpmn:outgoing>Flow_ReplNo</bpmn:outgoing></bpmn:exclusiveGateway><bpmn:userTask id="Task_CreateDeliveryManually" name="Lieferauftrag von Hand anlegen" camunda:candidateGroups="kundenservice"><bpmn:documentation>Der ursprüngliche Auftrag wurde nicht gefunden. Starten Sie in der Tasklist den Prozess Wertschöpfung mit der neuen Lieferauftragsnummer und bestätigen Sie das hier.</bpmn:documentation><bpmn:extensionElements><camunda:taskListener event="complete"><camunda:script scriptFormat="javascript"><![CDATA[var history = task.getProcessEngineServices().getHistoryService();
+var hits = history.createHistoricVariableInstanceQuery().variableValueEquals("orderNumber", String(task.getVariable("replacementOrderNumber"))).list();
+var found = false;
+for (var i = 0; i < hits.size(); i++) {
+  var p = history.createHistoricProcessInstanceQuery().processInstanceId(hits.get(i).getProcessInstanceId()).singleResult();
+  if (p != null && p.getProcessDefinitionKey() == "Process_ValueCreation") { found = true; }
+}
+if (!found) { throw new Error("Bitte zuerst den Prozess Wertschöpfung mit der Nummer " + task.getVariable("replacementOrderNumber") + " starten."); }]]></camunda:script></camunda:taskListener><camunda:formData><camunda:formField id="customerName" label="Name des Kunden" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="customerEmail" label="E-Mail des Kunden" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="replacementOrderNumber" label="Neue Lieferauftragsnummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="orderNumber" label="Ursprüngliche Auftragsnummer" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="articleDescription" label="Artikel" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="quantity" label="Menge" type="long"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="manualDeliveryNote" label="Womit wurde die Lieferung angelegt? *" type="string"><camunda:validation><camunda:constraint name="required" /><camunda:constraint name="minlength" config="3" /><camunda:constraint name="maxlength" config="500" /></camunda:validation></camunda:formField></camunda:formData></bpmn:extensionElements><bpmn:incoming>Flow_ReplNo</bpmn:incoming><bpmn:outgoing>Flow_ReplDone</bpmn:outgoing></bpmn:userTask><bpmn:sequenceFlow id="F1" sourceRef="Start_Complaint" targetRef="Task_ProvideDeliveryNote" />
     <bpmn:sequenceFlow id="F2" sourceRef="Task_ProvideDeliveryNote" targetRef="Task_FetchWeather" />
     <bpmn:sequenceFlow id="F3" sourceRef="Task_FetchWeather" targetRef="Task_CheckComplaint" />
     <bpmn:sequenceFlow id="F4" sourceRef="Task_CheckComplaint" targetRef="GW1" />
@@ -439,6 +551,6 @@ execution.setVariable("mailText", mailText);]]></camunda:script>
         <di:waypoint x="1800" y="460" />
         <di:waypoint x="1872" y="460" />
       </bpmndi:BPMNEdge>
-    <bpmndi:BPMNShape id="Gateway_ReplacementStarted_di" bpmnElement="Gateway_ReplacementStarted" isMarkerVisible="true"><dc:Bounds x="1330" y="435" width="50" height="50" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_CreateDeliveryManually_di" bpmnElement="Task_CreateDeliveryManually"><dc:Bounds x="1420" y="420" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="Flow_ReplYes_di" bpmnElement="Flow_ReplYes"><di:waypoint x="1355" y="435" /><di:waypoint x="1355" y="390" /><di:waypoint x="1600" y="390" /><di:waypoint x="1600" y="435" /></bpmndi:BPMNEdge><bpmndi:BPMNEdge id="Flow_ReplNo_di" bpmnElement="Flow_ReplNo"><di:waypoint x="1380" y="460" /><di:waypoint x="1420" y="460" /></bpmndi:BPMNEdge><bpmndi:BPMNEdge id="Flow_ReplDone_di" bpmnElement="Flow_ReplDone"><di:waypoint x="1520" y="460" /><di:waypoint x="1575" y="460" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>
+    <bpmndi:BPMNShape id="Gateway_ReplacementStarted_di" bpmnElement="Gateway_ReplacementStarted" isMarkerVisible="true"><dc:Bounds x="1330" y="435" width="50" height="50" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_CreateDeliveryManually_di" bpmnElement="Task_CreateDeliveryManually"><dc:Bounds x="1420" y="90" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="Flow_ReplYes_di" bpmnElement="Flow_ReplYes"><di:waypoint x="1380" y="460" /><di:waypoint x="1575" y="460" /></bpmndi:BPMNEdge><bpmndi:BPMNEdge id="Flow_ReplNo_di" bpmnElement="Flow_ReplNo"><di:waypoint x="1355" y="435" /><di:waypoint x="1355" y="130" /><di:waypoint x="1420" y="130" /></bpmndi:BPMNEdge><bpmndi:BPMNEdge id="Flow_ReplDone_di" bpmnElement="Flow_ReplDone"><di:waypoint x="1520" y="130" /><di:waypoint x="1600" y="130" /><di:waypoint x="1600" y="435" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

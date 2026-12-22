@@ -18,6 +18,21 @@ var iso = new Format("yyyy-MM-dd");
 var planned = execution.hasVariable("plannedDate") ? execution.getVariable("plannedDate") : execution.getVariable("desiredDate");
 var today = new JDate();
 if (String(iso.format(planned)) < String(iso.format(today))) { planned = today; }
+var LocalDate = Java.type("java.time.LocalDate");
+function isOff(d) {
+  if (d.getDayOfWeek().getValue() == 7) { return true; }
+  var y = d.getYear(), a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  var h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  var m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  var easter = LocalDate.of(y, Math.floor(n / 31), (n % 31) + 1);
+  var md = d.getMonthValue() * 100 + d.getDayOfMonth();
+  if ([101, 501, 1003, 1225, 1226].indexOf(md) >= 0) { return true; }
+  return [-2, 1, 39, 50].some(function (k) { return easter.plusDays(k).equals(d); });
+}
+var local = LocalDate.parse(String(iso.format(planned)));
+while (isOff(local)) { local = local.plusDays(1); }
+planned = iso.parse(local.toString());
 execution.setVariable("plannedDate", planned);
 var day = String(iso.format(planned));
 var dayText = String(new Format("dd.MM.yyyy").format(planned));

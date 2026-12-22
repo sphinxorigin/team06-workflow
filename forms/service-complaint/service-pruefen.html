@@ -2,6 +2,7 @@
   <h3>Reklamation prüfen</h3>
   <p>Prüfen Sie die Fotos, den Lieferschein und die Wetterdaten. Entscheiden Sie, ob die Reklamation berechtigt ist. Begründen Sie die Entscheidung.</p>
 
+  <div class="form-group"><label>Auftrag im System</label><textarea class="form-control" rows="3" cam-variable-name="orderInfo" cam-variable-type="String" readonly></textarea></div>
   <div class="form-group"><label>Auftragsnummer</label><input class="form-control" cam-variable-name="orderNumber" cam-variable-type="String" readonly></div>
   <div class="form-group"><label>Name des Kunden</label><input class="form-control" cam-variable-name="customerName" cam-variable-type="String" readonly></div>
   <div class="form-group"><label>Betroffene Artikel</label><input class="form-control" cam-variable-name="articleDescription" cam-variable-type="String" readonly></div>
@@ -18,19 +19,25 @@
   <div class="form-group"><label>Wunsch des Kunden</label><input class="form-control" cam-variable-name="desiredSolution" cam-variable-type="String" readonly></div>
   <div class="form-group"><label>Wetter zum Liefertag</label><textarea class="form-control" rows="3" cam-variable-name="weatherSummary" cam-variable-type="String" readonly></textarea></div>
 
-  <div class="checkbox">
-    <label><input type="checkbox" cam-variable-name="complaintJustified" cam-variable-type="Boolean"> Reklamation ist berechtigt</label>
+  <div class="form-group">
+    <label for="justified">Reklamation ist berechtigt *</label>
+    <select id="justified" name="justified" class="form-control" cam-variable-name="complaintJustifiedChoice" cam-variable-type="String" required>
+      <option value="">Bitte wählen</option>
+      <option value="ja">ja</option>
+      <option value="nein">nein, ablehnen</option>
+    </select>
   </div>
   <div class="form-group">
-    <label for="resolution">Lösung bei berechtigter Reklamation</label>
+    <label for="resolution">Lösung (nur wenn berechtigt)</label>
     <select id="resolution" class="form-control" cam-variable-name="resolution" cam-variable-type="String">
+      <option value="">Bitte wählen</option>
       <option>Gutschrift</option>
       <option>Ersatzlieferung</option>
     </select>
   </div>
   <div class="form-group">
-    <label for="decisionNote">Begründung der Entscheidung *</label>
-    <textarea id="decisionNote" name="decisionNote" class="form-control" rows="2" cam-variable-name="decisionNote" cam-variable-type="String" required></textarea>
+    <label for="decisionNote">Begründung der Entscheidung * (geht wörtlich an den Kunden)</label>
+    <textarea id="decisionNote" name="decisionNote" class="form-control" rows="2" cam-variable-name="decisionNote" cam-variable-type="String" required maxlength="1000"></textarea>
   </div>
 
   <script cam-script type="text/form-script">

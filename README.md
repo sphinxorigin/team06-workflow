@@ -15,7 +15,7 @@ All three of us use the same versions. Otherwise a model may run on one machine 
 
 | Tool | Version | Check |
 |---|---|---|
-| Java (JDK) | 17 or newer | `java -version` |
+| Java (JDK) | 17 to 21 (22 or newer breaks the JavaScript tasks) | `java -version` |
 | Camunda 7 Run | 7.23 | Cockpit at `http://localhost:8080` |
 | Camunda Modeler | 5.x | Help → About |
 | UiPath Studio (Windows only, Kevin) | Community | Test bot runs |
@@ -35,6 +35,38 @@ All three of us use the same versions. Otherwise a model may run on one machine 
 2. Click the rocket icon at the bottom left.
 3. Endpoint: `http://localhost:8080/engine-rest`, authentication: none.
 4. Click "Deploy". The process then shows up in Cockpit under "Processes".
+
+To deploy all processes in one step, use the `curl` command in `docs/Entwicklerdokumentation.md`. If you deploy them one by one, deploy `credit-check.bpmn` before `order.bpmn`.
+
+## E-mail worker
+
+The mail steps are external tasks with the topic `sendEmail`. Without a worker the process waits at that step. The worker from the course material (`emailWorker.js`) is not in this repository because it contains a password. The HTW mail server accepts only HTW addresses as recipients.
+
+To continue without a worker, read the waiting mail and complete it by hand. The first command returns the task `id` and the variables `subject` and `mailText`:
+
+```bash
+curl -s -H "Content-Type: application/json" -d '{"workerId":"manual","maxTasks":10,"topics":[{"topicName":"sendEmail","lockDuration":60000}]}' http://localhost:8080/engine-rest/external-task/fetchAndLock
+```
+
+Replace `TASK_ID`, then run:
+
+```bash
+curl -s -H "Content-Type: application/json" -d '{"workerId":"manual"}' http://localhost:8080/engine-rest/external-task/TASK_ID/complete
+```
+
+## Entering values
+
+- Date fields in Tasklist: `DD/MM/YYYY`, for example `28/12/2026`.
+- Amounts: `49,90` or `49.90`.
+- Addresses need the postcode and town.
+
+## Assignment parts
+
+| Part | Where |
+|---|---|
+| 3A workflow implementation | `processes/`, `forms/`, `scripts/`, `docs/` |
+| 3B RPA bots | `rpa/` (not done yet) |
+| 3C partner test | not done yet |
 
 ## Test your installation (5 minutes)
 
@@ -80,7 +112,7 @@ docs/                   developer documentation, screenshots, test reports
 | Open-Meteo | Weather forecast and historical weather | Value creation, Complaint |
 | Autobahn API | Traffic jams, roadworks, closures | Value creation |
 
-All four services are free and need no API key.
+The order process and the complaint process also use Nominatim (address or postcode to coordinates). All services are free and need no API key.
 
 ## Working with Git
 
