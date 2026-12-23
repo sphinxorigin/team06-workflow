@@ -269,7 +269,7 @@ Verglichen mit den BPMN-Modellen und der Formularspezifikation der Abgabe vom 06
 
 53 Prüfungen über REST gegen Camunda 7.23, alle bestanden, keine Störungen. Geänderte Formulare und Diagramme im Browser angesehen. E-Mails liefen auf ein Test-Topic und wurden nicht versendet.
 
-Software-Roboter am 23.12.2026: vollständiger Durchlauf mit 10 Aufträgen bestanden (10 gestartet, 10 Kreditlimits, 10 Journalzeilen). Zusätzlich geprüft: Auftrag über dem Limit mit und ohne Sonderfreigabe, fehlende Begründung, Angebot ohne Anmerkung, ungültige Menge, unbekannter Kunde. Freigaben, Kundenantworten und E-Mail-Schritte liefen im Durchlauf über ein Skript. Danach wurden die Bots angepasst und einzeln erneut getestet: Bot 1 und Bot 3 mit je einem Auftrag, Bot 2 mit drei Aufträgen, darunter ein von Camunda abgelehnter.
+Software-Roboter am 23.12.2026: vollständiger Durchlauf mit 10 Aufträgen bestanden (10 gestartet, 10 Kreditlimits, 10 Journalzeilen). Zusätzlich geprüft: Auftrag über dem Limit mit und ohne Sonderfreigabe, fehlende Begründung, Angebot ohne Anmerkung, ungültige Menge, unbekannter Kunde. Freigaben, Kundenantworten und E-Mail-Schritte liefen im Durchlauf über ein Skript. Danach wurden die Bots angepasst und einzeln erneut getestet: Bot 1 und Bot 3 mit je einem Auftrag, Bot 2 mit drei Aufträgen, darunter ein von Camunda abgelehnter. Diese Tests liefen unter macOS. Kevin Kruschel hat die Bots am 23.12.2026 unter Windows 11 ausgeführt; nach seiner Rückmeldung haben sie sich wie erwartet verhalten.
 
 ## Bekannte Grenzen
 

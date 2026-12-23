@@ -24,7 +24,7 @@ If you change a bot, export the solution again and replace both.
 
 - Camunda 7 Run 7.23 on `http://localhost:8080` with the current processes deployed (see the main `README.md`)
 - UiPath Studio Web, UiPath Assistant on the same computer, Google Chrome with the UiPath extension
-- Tested on macOS
+- Tested on macOS and Windows 11
 
 ## Set up
 
@@ -74,6 +74,8 @@ All three open a new Tasklist tab and log in if the login page is shown.
 | Bot 2 with a task that Camunda rejects | row saved, bot stops, no second row in the next run |
 
 Steps 2 to 4, 6 and 7 were done by script in this test. No e-mail was sent. After the run, all bots were set to open a new tab and bot 1 got its start check. Bots 1 and 3 were then tested again with one order each. Bot 2 was changed to save each row at once and tested again with three orders.
+
+**Second computer:** Kevin Kruschel ran the bots on Windows 11 on 23 December 2026 and reported that they behaved as expected.
 
 ## Known limits
 
