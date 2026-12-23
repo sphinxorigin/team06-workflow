@@ -1,0 +1,26 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Bot1_StartProcessInstances",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "7c33af1b-3306-4ea9-ad9c-51f251e5f152",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "files": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "fileName": null,
+      "fileReference": null,
+      "name": "Bot1_StartProcessInstances",
+      "description": null
+    },
+    "locks": [],
+    "key": "f7e13d62-df61-44ba-b6d0-1ed1b85eb004"
+  }
+}

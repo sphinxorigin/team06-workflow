@@ -1,0 +1,64 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Bot1_StartProcessInstances",
+    "kind": "process",
+    "type": "process",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "7c33af1b-3306-4ea9-ad9c-51f251e5f152",
+    "isOverridable": true,
+    "dependencies": [
+      {
+        "name": "Bot1_StartProcessInstances",
+        "kind": "package"
+      }
+    ],
+    "runtimeDependencies": [],
+    "files": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "referencedAssets": null,
+      "entryPointUniqueId": null,
+      "inputArgumentsSchema": null,
+      "outputArgumentsSchema": null,
+      "inputArgumentsSchemaV2": null,
+      "outputArgumentsSchemaV2": null,
+      "type": "Process",
+      "name": "Bot1_StartProcessInstances",
+      "description": null,
+      "package": {
+        "key": "f7e13d62-df61-44ba-b6d0-1ed1b85eb004"
+      },
+      "packageName": "WetterWerk_RPA.process.Bot1_StartProcessInstances",
+      "packageVersion": null,
+      "entryPointName": null,
+      "inputArguments": null,
+      "jobPriority": "Medium",
+      "hiddenForAttendedUser": false,
+      "alwaysRunning": false,
+      "autoStartProcess": false,
+      "jobRecording": "Disabled",
+      "targetFrameworkValue": "Portable",
+      "duration": 40,
+      "frequency": 500,
+      "quality": 100,
+      "remoteControlAccess": "None",
+      "environmentVariables": null,
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "retentionBucketRef": null,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180,
+      "staleRetentionBucketRef": null,
+      "entryPoints": null,
+      "connections": null,
+      "tags": []
+    },
+    "locks": [],
+    "key": "88bdb12c-6e90-4b1c-8808-54b4ef13d811"
+  }
+}

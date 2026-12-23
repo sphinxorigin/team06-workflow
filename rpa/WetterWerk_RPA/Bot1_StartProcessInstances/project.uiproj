@@ -1,0 +1,6 @@
+{
+  "ProjectType": "Process",
+  "Name": "Bot1_StartProcessInstances",
+  "Description": "Bot 1 startet 10 Instanzen von Auftrag und Bestellung aus Materialanfragen.xlsx",
+  "MainFile": "Main.xaml"
+}

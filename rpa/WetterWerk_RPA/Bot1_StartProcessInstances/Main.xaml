@@ -1,0 +1,224 @@
+<Activity mc:Ignorable="sap2010" x:Class="Main" this:Main.in_DataFolder="/Users/sphinx/Library/Mobile Documents/iCloud~md~obsidian/Documents/SecondBrain/Vault/Uni/3 Semester/Modellierung v. Anwendungssystemen/Anwendungsmodellierung/team06-workflow/rpa/data/" this:Main.in_Username="demo" this:Main.in_Password="demo"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+ xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+ xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+ xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common"
+ xmlns:this="clr-namespace:"
+ xmlns:ui="http://schemas.uipath.com/workflow/activities"
+ xmlns:uix="http://schemas.uipath.com/workflow/activities/uix"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_DataFolder" Type="InArgument(x:String)" />
+    <x:Property Name="in_Username" Type="InArgument(x:String)" />
+    <x:Property Name="in_Password" Type="InArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <scg:List x:TypeArguments="x:String" Capacity="25">
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Drawing</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.ComponentModel</x:String>
+      <x:String>System.Runtime.Serialization</x:String>
+      <x:String>System.Xml.Serialization</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>UiPath.UIAutomationNext.Activities.Design.Services.Contracts</x:String>
+      <x:String>UiPath.Shared.Activities</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Activities.Expressions</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>UiPath.Excel</x:String>
+      <x:String>UiPath.Excel.Activities</x:String>
+      <x:String>UiPath.UIAutomationNext.Enums</x:String>
+      <x:String>UiPath.UIAutomationNext.Activities</x:String>
+      <x:String>UiPath.UIAutomationCore.Contracts</x:String>
+      <x:String>UiPath.Platform.ResourceHandling</x:String>
+      <x:String>System.Data.DataSetExtensions</x:String>
+      <x:String>Newtonsoft.Json</x:String>
+      <x:String>Newtonsoft.Json.Linq</x:String>
+    </scg:List>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <scg:List x:TypeArguments="AssemblyReference" Capacity="30">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Runtime</AssemblyReference>
+      <AssemblyReference>netstandard</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Data.DataSetExtensions</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Excel</AssemblyReference>
+      <AssemblyReference>UiPath.Excel.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationNext</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationNext.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationCore</AssemblyReference>
+      <AssemblyReference>UiPath.Platform</AssemblyReference>
+      <AssemblyReference>Newtonsoft.Json</AssemblyReference>
+      <AssemblyReference>mscorlib</AssemblyReference>
+      <AssemblyReference>System.Runtime.Serialization.Formatters</AssemblyReference>
+      <AssemblyReference>System.Drawing.Primitives</AssemblyReference>
+      <AssemblyReference>System.Drawing</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.Primitives</AssemblyReference>
+      <AssemblyReference>System.ComponentModel</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+      <AssemblyReference>System.Private.Xml</AssemblyReference>
+      <AssemblyReference>System.Xml.ReaderWriter</AssemblyReference>
+      <AssemblyReference>System.Xml.XmlSerializer</AssemblyReference>
+      <AssemblyReference>System.Collections.NonGeneric</AssemblyReference>
+      <AssemblyReference>System.Globalization</AssemblyReference>
+    </scg:List>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Bot 1: 10 Prozessinstanzen aus Tabelle starten" sap2010:WorkflowViewState.IdRef="Sequence_32">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="sd:DataTable" Name="requests" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="started" />
+    </Sequence.Variables>
+    <ui:ManualTrigger Result="{x:Null}" DisplayName="Manual Trigger" sap2010:WorkflowViewState.IdRef="ManualTrigger_1" />
+    <ui:ReadRange Range="{x:Null}" AddHeaders="True" DataTable="[requests]" DisplayName="Read Range Workbook Anfragen" sap2010:WorkflowViewState.IdRef="ReadRange_19" SheetName="Anfragen" WorkbookPath="[in_DataFolder &amp; &quot;Materialanfragen.xlsx&quot;]" />
+    <ui:LogMessage DisplayName="Log Message" sap2010:WorkflowViewState.IdRef="LogMessage_20" Level="Info" Message="[&quot;Anfragen in Tabelle: &quot; &amp; requests.Rows.Count.ToString]" />
+    <uix:NApplicationCard AttachMode="ByInstance" CloseMode="Never" DisplayName="Use Browser Chrome: Camunda Tasklist" HealingAgentBehavior="Job" sap2010:WorkflowViewState.IdRef="NApplicationCard_30" OpenMode="[UiPath.UIAutomationNext.Enums.NAppOpenMode.Always]" ScopeGuid="8a1025d4-354d-4c1d-8c35-f53d60b23262" Version="V2">
+      <uix:NApplicationCard.Body>
+        <ActivityAction x:TypeArguments="x:Object">
+          <ActivityAction.Argument>
+            <DelegateInArgument x:TypeArguments="x:Object" Name="WSSessionData" />
+          </ActivityAction.Argument>
+          <Sequence DisplayName="Im Browser" sap2010:WorkflowViewState.IdRef="Sequence_29">
+            <TryCatch DisplayName="Login (nur falls Login-Seite offen)" sap2010:WorkflowViewState.IdRef="TryCatch_27">
+              <TryCatch.Try>
+                <Sequence DisplayName="Login" sap2010:WorkflowViewState.IdRef="Sequence_25">
+                  <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="Single" DisplayName="Benutzername eingeben" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NTypeInto_21" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Text="[in_Username]" Version="V5">
+                    <uix:NTypeInto.Target>
+                      <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="InputBox" FullSelectorArgument="&lt;webctrl tag='INPUT' placeholder='Username' /&gt;" Guid="8308baae-dc73-47ab-8e34-37dd13ef9684" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                    </uix:NTypeInto.Target>
+                  </uix:NTypeInto>
+                  <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="Single" DisplayName="Passwort eingeben" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NTypeInto_22" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Text="[in_Password]" Version="V5">
+                    <uix:NTypeInto.Target>
+                      <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="InputBox" FullSelectorArgument="&lt;webctrl tag='INPUT' type='password' /&gt;" Guid="f9899246-dfe5-4d4b-af8e-ed59f2c1221f" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                    </uix:NTypeInto.Target>
+                  </uix:NTypeInto>
+                  <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Log in klicken" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NClick_23" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Version="V5">
+                    <uix:NClick.Target>
+                      <uix:TargetAnchorable BrowserURL="localhost/camunda/app/tasklist/default" DesignTimeRectangle="540, 442, 390, 46" ElementType="Button" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl tag='BUTTON' type='submit' /&gt;" Guid="11afa902-d171-4194-a698-6c1564141912" InformativeScreenshot="48849526e88acfbfacc51b3c0e05c189.jpg" ScopeSelectorArgument="&lt;html title='Camunda Tasklist' app='chrome.exe' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Interactive" />
+                    </uix:NClick.Target>
+                  </uix:NClick>
+                  <Delay DisplayName="Warten 2 s" Duration="00:00:02" sap2010:WorkflowViewState.IdRef="Delay_24" />
+                </Sequence>
+              </TryCatch.Try>
+              <TryCatch.Catches>
+                <Catch x:TypeArguments="s:Exception">
+                  <ActivityAction x:TypeArguments="s:Exception">
+                    <ActivityAction.Argument>
+                      <DelegateInArgument x:TypeArguments="s:Exception" Name="exception" />
+                    </ActivityAction.Argument>
+                    <ui:LogMessage DisplayName="Log Message" sap2010:WorkflowViewState.IdRef="LogMessage_26" Level="Info" Message="[&quot;Bereits angemeldet, Login übersprungen&quot;]" />
+                  </ActivityAction>
+                </Catch>
+              </TryCatch.Catches>
+            </TryCatch>
+            <ui:ForEachRow ColumnNames="{x:Null}" CurrentIndex="{x:Null}" DataTable="[requests]" DisplayName="For Each Row" sap2010:WorkflowViewState.IdRef="ForEachRow_28">
+              <ui:ForEachRow.Body>
+                <ActivityAction x:TypeArguments="sd:DataRow">
+                  <ActivityAction.Argument>
+                    <DelegateInArgument x:TypeArguments="sd:DataRow" Name="row" />
+                  </ActivityAction.Argument>
+                  <Sequence DisplayName="Prozessinstanz starten" sap2010:WorkflowViewState.IdRef="Sequence_18">
+                    <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Start process klicken" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NClick_1" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Version="V5">
+                      <uix:NClick.Target>
+                        <uix:TargetAnchorable BrowserURL="localhost/camunda/app/tasklist/default" DesignTimeRectangle="1207, 23, 112, 42" ElementType="Text" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl tag='A' aaname='      Start process ' /&gt;" Guid="afe879a5-bf46-46bd-a9d0-850e0502a119" InformativeScreenshot="e17c9e406fe469345268744bc5ec94bd.jpg" ScopeSelectorArgument="&lt;html title='Camunda Tasklist' app='chrome.exe' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Interactive" />
+                      </uix:NClick.Target>
+                    </uix:NClick>
+                    <Delay DisplayName="Warten 1 s" Duration="00:00:03" sap2010:WorkflowViewState.IdRef="Delay_2" />
+                    <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Prozess Auftrag und Bestellung wählen" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NClick_4" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Version="V5">
+                      <uix:NClick.Target>
+                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="Text" FullSelectorArgument="&lt;webctrl tag='A' aaname='*Auftrag und Bestellung*' /&gt;" Guid="00cf4efc-aaff-4f32-87a0-18c3676c6722" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                      </uix:NClick.Target>
+                    </uix:NClick>
+                    <Delay DisplayName="Warten 2 s" Duration="00:00:03" sap2010:WorkflowViewState.IdRef="Delay_5" />
+                    <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="Single" DisplayName="Kundennummer" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NTypeInto_6" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Text="[row(&quot;customerNumber&quot;).ToString.Trim]" Version="V5">
+                      <uix:NTypeInto.Target>
+                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="InputBox" FullSelectorArgument="&lt;webctrl tag='INPUT' name='customerNumber' /&gt;" Guid="46e63b90-683e-47a4-8041-2ddefeb90aa8" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                      </uix:NTypeInto.Target>
+                    </uix:NTypeInto>
+                    <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="Single" DisplayName="E-Mail" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NTypeInto_7" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Text="[row(&quot;customerEmail&quot;).ToString.Trim]" Version="V5">
+                      <uix:NTypeInto.Target>
+                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="InputBox" FullSelectorArgument="&lt;webctrl tag='INPUT' name='customerEmail' /&gt;" Guid="35b411a0-15d6-4d02-b328-d7e60837209e" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                      </uix:NTypeInto.Target>
+                    </uix:NTypeInto>
+                    <uix:NSelectItem DisplayName="Material" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NSelectItem_8" Item="[row(&quot;material&quot;).ToString.Trim]" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Version="V5">
+                      <uix:NSelectItem.Target>
+                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="DropDown" FullSelectorArgument="&lt;webctrl tag='SELECT' name='material' /&gt;" Guid="e8c0b058-6b01-4f9f-9002-cba7e9bbe210" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                      </uix:NSelectItem.Target>
+                    </uix:NSelectItem>
+                    <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="Single" DisplayName="Menge" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NTypeInto_9" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Text="[row(&quot;quantity&quot;).ToString.Trim]" Version="V5">
+                      <uix:NTypeInto.Target>
+                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="InputBox" FullSelectorArgument="&lt;webctrl tag='INPUT' name='quantity' /&gt;" Guid="c0e8c352-7278-4042-b585-5a98fd785e74" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                      </uix:NTypeInto.Target>
+                    </uix:NTypeInto>
+                    <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="Single" DisplayName="Lieferadresse" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NTypeInto_10" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Text="[row(&quot;deliveryAddress&quot;).ToString.Trim]" Version="V5">
+                      <uix:NTypeInto.Target>
+                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="InputBox" FullSelectorArgument="&lt;webctrl tag='INPUT' name='deliveryAddress' /&gt;" Guid="03cea59f-b332-40c0-8eeb-595d8d512854" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                      </uix:NTypeInto.Target>
+                    </uix:NTypeInto>
+                    <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="Single" DisplayName="Wunschtermin (dd/MM/yyyy)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NTypeInto_11" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Text="[row(&quot;desiredDate&quot;).ToString.Trim]" Version="V5">
+                      <uix:NTypeInto.Target>
+                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="InputBox" FullSelectorArgument="&lt;webctrl tag='INPUT' name='desiredDate' /&gt;" Guid="3c737f1e-3ccc-4b8b-af96-676e2de3dd57" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                      </uix:NTypeInto.Target>
+                    </uix:NTypeInto>
+                    <If Condition="[row(&quot;weatherSensitive&quot;).ToString.Trim.ToLower = &quot;true&quot;]" DisplayName="If" sap2010:WorkflowViewState.IdRef="If_13">
+                      <If.Then>
+                        <uix:NCheck Action="Check" DisplayName="Witterungsempfindlich anhaken" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NCheck_12" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Version="V5">
+                          <uix:NCheck.Target>
+                            <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementType="CheckBox" FullSelectorArgument="&lt;webctrl tag='INPUT' name='weatherSensitive' /&gt;" Guid="0da3e740-43cd-438c-a214-6352bd6a98a8" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                          </uix:NCheck.Target>
+                        </uix:NCheck>
+                      </If.Then>
+                    </If>
+                    <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Start klicken" HealingAgentBehavior="SameAsCard" sap2010:WorkflowViewState.IdRef="NClick_14" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="8a1025d4-354d-4c1d-8c35-f53d60b23262" Version="V5">
+                      <uix:NClick.Target>
+                        <uix:TargetAnchorable BrowserURL="localhost/camunda/app/tasklist/default" DesignTimeRectangle="1107, 646, 57, 34" ElementType="Button" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl tag='BUTTON' type='submit' aaname='         Start       ' /&gt;" Guid="9c460dc1-9ea7-4a3e-9dc4-5fbbd84cc66b" InformativeScreenshot="04fb7be9897cf810ca3b95eeec60d394.jpg" ScopeSelectorArgument="&lt;html title='Camunda Tasklist' app='chrome.exe' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Interactive" />
+                      </uix:NClick.Target>
+                      <uix:NClick.VerifyOptions>
+                        <uix:VerifyExecutionOptions Mode="Disappears" Retry="False" Timeout="10">
+                          <uix:VerifyExecutionOptions.Target>
+                            <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" FullSelectorArgument="&lt;webctrl tag='BUTTON' type='submit' aaname='*Start*' /&gt;" Guid="eca99977-90d7-48b1-84c1-f35407b26878" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Camunda Tasklist' /&gt;" SearchSteps="Selector" Version="V6" />
+                          </uix:VerifyExecutionOptions.Target>
+                        </uix:VerifyExecutionOptions>
+                      </uix:NClick.VerifyOptions>
+                    </uix:NClick>
+                    <Delay DisplayName="Warten 3 s" Duration="00:00:03" sap2010:WorkflowViewState.IdRef="Delay_15" />
+                    <Assign DisplayName="Assign started" sap2010:WorkflowViewState.IdRef="Assign_16">
+                      <Assign.To>
+                        <OutArgument x:TypeArguments="x:Int32">[started]</OutArgument>
+                      </Assign.To>
+                      <Assign.Value>
+                        <InArgument x:TypeArguments="x:Int32">[started + 1]</InArgument>
+                      </Assign.Value>
+                    </Assign>
+                    <ui:LogMessage DisplayName="Log Message" sap2010:WorkflowViewState.IdRef="LogMessage_17" Level="Info" Message="[&quot;Instanz &quot; &amp; started.ToString &amp; &quot; gestartet für Kunde &quot; &amp; row(&quot;customerNumber&quot;).ToString]" />
+                  </Sequence>
+                </ActivityAction>
+              </ui:ForEachRow.Body>
+            </ui:ForEachRow>
+          </Sequence>
+        </ActivityAction>
+      </uix:NApplicationCard.Body>
+      <uix:NApplicationCard.TargetApp>
+        <uix:TargetApp Area="0, 0, 0, 0" BrowserType="Chrome" InformativeScreenshot="68336e5a9a5ff232b55e7aec73f325f2.jpg" Selector="&lt;html title='Camunda Tasklist' app='chrome.exe' /&gt;" Url="http://localhost:8080/camunda/app/tasklist/default/#/?searchQuery=%5B%5D&amp;filter=a3a8f129-4eae-11f1-98cb-e0d464554b83&amp;sorting=%5B%7B%22sortBy%22:%22created%22,%22sortOrder%22:%22desc%22%7D%5D" Version="V3">
+          <uix:TargetApp.SapInfo>
+            <uix:SAPElementInfo IsSapSubsystem="False" WebAutomationFramework="Default" />
+          </uix:TargetApp.SapInfo>
+        </uix:TargetApp>
+      </uix:NApplicationCard.TargetApp>
+    </uix:NApplicationCard>
+    <ui:LogMessage DisplayName="Log Message" sap2010:WorkflowViewState.IdRef="LogMessage_31" Level="Info" Message="[&quot;Fertig. Gestartete Instanzen: &quot; &amp; started.ToString]" />
+  </Sequence>
+</Activity>

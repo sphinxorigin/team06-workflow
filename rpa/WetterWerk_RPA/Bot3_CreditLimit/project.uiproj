@@ -1,0 +1,6 @@
+{
+  "ProjectType": "Process",
+  "Name": "Bot3_CreditLimit",
+  "Description": "Bot 3 liest Kreditlimits aus Finanztabelle.xlsx und traegt sie in die Tasklist ein",
+  "MainFile": "Main.xaml"
+}

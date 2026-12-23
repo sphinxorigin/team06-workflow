@@ -1,0 +1,26 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Bot3_CreditLimit",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "b3a256f4-951d-4ab0-a9ba-b8fb6c47c335",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "files": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "fileName": null,
+      "fileReference": null,
+      "name": "Bot3_CreditLimit",
+      "description": null
+    },
+    "locks": [],
+    "key": "1811569c-7592-4ef7-911a-08dbcce0daa3"
+  }
+}

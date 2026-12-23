@@ -1,0 +1,17 @@
+{
+  "SolutionId": "2a535bbe-d943-4e7a-55a2-08df5d07c68b",
+  "Projects": [
+    {
+      "ProjectId": "730829d5-4036-4682-b31b-0a2a4700b2c5",
+      "ProjectRelativePath": "Bot3_CreditLimit/project.uiproj"
+    },
+    {
+      "ProjectId": "82b25c85-c3d8-4ead-8898-88d9a19d7a12",
+      "ProjectRelativePath": "Bot1_StartProcessInstances/project.uiproj"
+    },
+    {
+      "ProjectId": "6c744eca-ed15-4a32-8e6c-d119fc23dfe8",
+      "ProjectRelativePath": "Bot2_OrderJournal/project.uiproj"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "ProjectType": "Process",
+  "Name": "Bot2_OrderJournal",
+  "Description": "Bot 2 traegt Auftraege aus der Tasklist ins Auftragsjournal.xlsx ein",
+  "MainFile": "Main.xaml"
+}

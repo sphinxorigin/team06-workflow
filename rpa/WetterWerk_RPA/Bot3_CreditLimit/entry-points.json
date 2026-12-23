@@ -1,0 +1,33 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "Main.xaml",
+      "uniqueId": "35a3e13a-67d4-40da-9ce3-658f5b77e989",
+      "type": "Process",
+      "input": {
+        "type": "object",
+        "properties": {
+          "in_DataFolder": {
+            "type": "string",
+            "x-default-expression": "\"/Users/sphinx/Library/Mobile Documents/iCloud~md~obsidian/Documents/SecondBrain/Vault/Uni/3 Semester/Modellierung v. Anwendungssystemen/Anwendungsmodellierung/team06-workflow/rpa/data/\"",
+            "default": "/Users/sphinx/Library/Mobile Documents/iCloud~md~obsidian/Documents/SecondBrain/Vault/Uni/3 Semester/Modellierung v. Anwendungssystemen/Anwendungsmodellierung/team06-workflow/rpa/data/"
+          },
+          "in_Username": {
+            "type": "string",
+            "x-default-expression": "\"demo\"",
+            "default": "demo"
+          },
+          "in_Password": {
+            "type": "string",
+            "x-default-expression": "\"demo\"",
+            "default": "demo"
+          }
+        },
+        "required": []
+      },
+      "output": null
+    }
+  ]
+}

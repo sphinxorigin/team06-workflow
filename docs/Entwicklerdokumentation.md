@@ -1,6 +1,6 @@
 # Entwicklerdokumentation Team 06 · WetterWerk Baustoff-Logistik GmbH
 
-Stand: 21.12.2026. Die Tabellen sind aus den BPMN-Dateien erzeugt.
+Stand: 23.12.2026. Die Ablauftabellen sind aus den BPMN-Dateien erzeugt, die Angaben zu den Software-Robotern sind ergänzt.
 
 ## Ausführen
 
@@ -62,7 +62,7 @@ Aus einer Materialanfrage wird ein Angebot, nach Zusage und Bonitätsprüfung ei
 | Angebot verfallen | Ende | Vertrieb |  |
 | Bonität freigegeben? | Entscheidung | Workflow-System | nein: Zusammenführung; ja: Auftragsbestätigung per E-Mail senden |
 | Auftragsbestätigung per E-Mail senden | E-Mail (sendEmail) | Workflow-System | Auftrag ins Auftragsjournal eintragen |
-| Auftrag ins Auftragsjournal eintragen | Mensch | Workflow-System | Lieferauftrag an Wertschöpfung übergeben |
+| Auftrag ins Auftragsjournal eintragen | Benutzeraufgabe, erledigt Bot 2 | Workflow-System | Lieferauftrag an Wertschöpfung übergeben |
 | Lieferauftrag an Wertschöpfung übergeben | Skript | Workflow-System | Auftrag bestätigt |
 | Auftrag bestätigt | Ende | Workflow-System |  |
 
@@ -79,7 +79,7 @@ Prüft, ob Auftragswert und offene Rechnungen innerhalb des Kreditlimits liegen.
 | Schritt | Art | Rolle | Weiter |
 |---|---|---|---|
 | Bonitätsprüfung angefordert | Start | Workflow-System | Kreditlimit aus Finanztabelle lesen |
-| Kreditlimit aus Finanztabelle lesen | Mensch | Workflow-System | Offene Rechnungen ermitteln |
+| Kreditlimit aus Finanztabelle lesen | Benutzeraufgabe, erledigt Bot 3 | Workflow-System | Offene Rechnungen ermitteln |
 | Offene Rechnungen ermitteln | Skript | Workflow-System | Auftragswert zu offenen Rechnungen addieren |
 | Auftragswert zu offenen Rechnungen addieren | Skript | Workflow-System | Summe mit Kreditlimit vergleichen |
 | Summe mit Kreditlimit vergleichen | Skript | Workflow-System | Kreditlimit überschritten? |
@@ -182,6 +182,18 @@ Eine Bewerbung je Prozessinstanz: Anzeige, Sichtung, Gespräch, Vertrag.
 
 **Startformular:** Position (`position`), Anzahl der Stellen (`headcount`), Frühester Eintrittstermin (`startDate`), Erforderlicher Führerschein (`requiredLicense`), Staplerschein erforderlich (`forkliftLicense`), Begründung des Bedarfs (`reason`).
 
+## Software-Roboter (UiPath)
+
+Drei Bots bedienen die Camunda Tasklist über die Oberfläche in Google Chrome. Einrichtung und Start stehen in `rpa/README.md`.
+
+| Bot | Zweck | Prozessschritt | Datei |
+|---|---|---|---|
+| `Bot1_StartProcessInstances` | startet 10 Instanzen aus einer Tabelle | Start von `Process_Order` | `rpa/data/Materialanfragen.xlsx` (liest) |
+| `Bot2_OrderJournal` | trägt bestätigte Aufträge ein | Auftrag ins Auftragsjournal eintragen | `rpa/data/Auftragsjournal.xlsx` (schreibt) |
+| `Bot3_CreditLimit` | trägt das Kreditlimit ein | Kreditlimit aus Finanztabelle lesen | `rpa/data/Finanztabelle.xlsx` (liest) |
+
+Bot 2 und Bot 3 arbeiten alle offenen Aufgaben ihrer Art ab, höchstens 50 je Lauf. Bot 1 prüft nach jedem Start, ob sich das Formular geschlossen hat, und stoppt sonst mit einer Fehlermeldung. Bot 2 speichert jede Zeile vor dem Abschließen der Aufgabe und überspringt Auftragsnummern, die schon im Journal stehen.
+
 ## Externe Dienste
 
 | Dienst | Wofür | Bei Ausfall |
@@ -224,7 +236,7 @@ Verglichen mit den BPMN-Modellen und der Formularspezifikation der Abgabe vom 06
 | Neue Entscheidung „Angebot versenden?“ mit Absage | Anfragen außerhalb des Liefergebiets müssen ablehnbar sein |
 | Eigenes Ende „Angebot verfallen“ nach 7 Tagen | Ablauf der Frist ist keine Ablehnung durch den Kunden |
 | Neuer Schritt „Lieferauftrag an Wertschöpfung übergeben“ | Auftragsnummer wird vergeben, die Wertschöpfung startet |
-| Kreditlimit und Auftragsjournal sind Benutzeraufgaben statt Software-Roboter | Gilt, bis die Roboter fertig sind |
+| Kreditlimit und Auftragsjournal sind als Benutzeraufgaben modelliert | Die Software-Roboter erledigen sie in der Tasklist; fällt ein Roboter aus, geht es von Hand weiter |
 | Kreditlimit nimmt Beträge wie `10000` oder `4000,50` an | Verständliche Meldung bei falscher Eingabe |
 
 ### Wertschöpfung und Lieferung planen
@@ -257,9 +269,12 @@ Verglichen mit den BPMN-Modellen und der Formularspezifikation der Abgabe vom 06
 
 53 Prüfungen über REST gegen Camunda 7.23, alle bestanden, keine Störungen. Geänderte Formulare und Diagramme im Browser angesehen. E-Mails liefen auf ein Test-Topic und wurden nicht versendet.
 
+Software-Roboter am 23.12.2026: vollständiger Durchlauf mit 10 Aufträgen bestanden (10 gestartet, 10 Kreditlimits, 10 Journalzeilen). Zusätzlich geprüft: Auftrag über dem Limit mit und ohne Sonderfreigabe, fehlende Begründung, Angebot ohne Anmerkung, ungültige Menge, unbekannter Kunde. Freigaben, Kundenantworten und E-Mail-Schritte liefen im Durchlauf über ein Skript. Danach wurden die Bots angepasst und einzeln erneut getestet: Bot 1 und Bot 3 mit je einem Auftrag, Bot 2 mit drei Aufträgen, darunter ein von Camunda abgelehnter.
+
 ## Bekannte Grenzen
 
-- Die drei UiPath-Bots fehlen noch (Prüfpunkte 3.09 und 3.40 bis 3.44). Kreditlimit und Journal sind bis dahin Aufgaben von Hand.
+- Bot 2 und Bot 3 melden „Fertig“ auch dann, wenn sie wegen eines Fehlers aufgehört haben. Die Anzahl im Log mit den offenen Aufgaben in der Tasklist vergleichen.
+- Steht ein Kunde nicht in der Finanztabelle, trägt Bot 3 das Limit 0 ein. Der Auftrag geht zur Sonderfreigabe, ohne Hinweis auf den fehlenden Kunden.
 - Offene Rechnungen sind Beispieldaten, die Preise sind Modellwerte.
 - Eine Recruiting-Instanz bearbeitet genau eine Bewerbung. Bei einer Absage wird für die Stelle neu gestartet; die Anzahl der Stellen steht nur zur Information in der Anzeige.
 - Der E-Mail-Worker des Kurses meldet Versandfehler nicht an Camunda. Eine nicht zustellbare E-Mail wird wiederholt, ohne Störung im Cockpit.

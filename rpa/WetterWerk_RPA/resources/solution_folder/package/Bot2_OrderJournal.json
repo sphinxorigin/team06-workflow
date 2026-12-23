@@ -1,0 +1,26 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Bot2_OrderJournal",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "e86a76c7-0c61-4f81-adde-3ad6f0da9c49",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "files": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "fileName": null,
+      "fileReference": null,
+      "name": "Bot2_OrderJournal",
+      "description": null
+    },
+    "locks": [],
+    "key": "e7055d35-4014-459d-8510-553e19a10839"
+  }
+}

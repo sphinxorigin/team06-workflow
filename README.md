@@ -5,8 +5,8 @@ This repository holds the executable BPMN processes, forms, scripts and RPA bots
 
 | Person | Role | Processes |
 |---|---|---|
-| Danial Heidari | Project coordination | Order, Recruiting, JavaScript tasks |
-| Kevin Kruschel | Quality assurance | Value creation, RPA bots |
+| Danial Heidari | Project coordination | Order, Recruiting, JavaScript tasks, RPA bots |
+| Kevin Kruschel | Quality assurance | Value creation, testing of the RPA bots |
 | Felix Härle | Documentation and media | Service and complaint |
 
 ## Requirements
@@ -18,7 +18,7 @@ All three of us use the same versions. Otherwise a model may run on one machine 
 | Java (JDK) | 17 to 21 (22 or newer breaks the JavaScript tasks) | `java -version` |
 | Camunda 7 Run | 7.23 | Cockpit at `http://localhost:8080` |
 | Camunda Modeler | 5.x | Help → About |
-| UiPath Studio (Windows only, Kevin) | Community | Test bot runs |
+| UiPath Studio Web and Assistant, Google Chrome with the UiPath extension | Community | see `rpa/README.md` |
 
 ## Start Camunda
 
@@ -65,7 +65,7 @@ curl -s -H "Content-Type: application/json" -d '{"workerId":"manual"}' http://lo
 | Part | Where |
 |---|---|
 | 3A workflow implementation | `processes/`, `forms/`, `scripts/`, `docs/` |
-| 3B RPA bots | `rpa/` (not done yet) |
+| 3B RPA bots | `rpa/`, instructions in `rpa/README.md` |
 | 3C partner test | not done yet |
 
 ## Test your installation (5 minutes)
@@ -90,7 +90,7 @@ processes/
   recruiting/           Recruiting (Danial)
 forms/                  forms, one sub-folder per process
 scripts/                longer JavaScript scripts, file name = task ID
-rpa/                    UiPath projects of the three bots (Kevin)
+rpa/                    UiPath projects of the three bots (Danial, tests: Kevin)
 docs/                   developer documentation, screenshots, test reports
 ```
 

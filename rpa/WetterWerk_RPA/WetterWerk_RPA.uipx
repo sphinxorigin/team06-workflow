@@ -1,0 +1,24 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.04.0",
+  "SolutionId": "2a535bbe-d943-4e7a-55a2-08df5d07c68b",
+  "SolutionName": "WetterWerk_RPA",
+  "Projects": [
+    {
+      "Type": "Process",
+      "ProjectRelativePath": "Bot3_CreditLimit/project.uiproj",
+      "Id": "b3a256f4-951d-4ab0-a9ba-b8fb6c47c335"
+    },
+    {
+      "Type": "Process",
+      "ProjectRelativePath": "Bot1_StartProcessInstances/project.uiproj",
+      "Id": "7c33af1b-3306-4ea9-ad9c-51f251e5f152"
+    },
+    {
+      "Type": "Process",
+      "ProjectRelativePath": "Bot2_OrderJournal/project.uiproj",
+      "Id": "e86a76c7-0c61-4f81-adde-3ad6f0da9c49"
+    }
+  ],
+  "AutomationHubIdeaUrl": null
+}
