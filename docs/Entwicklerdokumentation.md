@@ -1,6 +1,6 @@
 # Entwicklerdokumentation Team 06 · WetterWerk Baustoff-Logistik GmbH
 
-Stand: 23.12.2026. Die Ablauftabellen sind aus den BPMN-Dateien erzeugt, die Angaben zu den Software-Robotern sind ergänzt.
+Stand: 27.12.2026. Die Ablauftabellen sind aus den BPMN-Dateien erzeugt, die Angaben zu den Software-Robotern sind ergänzt.
 
 ## Ausführen
 

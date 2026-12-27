@@ -66,7 +66,7 @@ curl -s -H "Content-Type: application/json" -d '{"workerId":"manual"}' http://lo
 |---|---|
 | 3A workflow implementation | `processes/`, `forms/`, `scripts/`, `docs/` |
 | 3B RPA bots | `rpa/`, instructions in `rpa/README.md` |
-| 3C partner test | not done yet |
+| 3C partner test | still open, planned for January 2027 |
 
 ## Test your installation (5 minutes)
 
@@ -91,13 +91,13 @@ processes/
 forms/                  forms, one sub-folder per process
 scripts/                longer JavaScript scripts, file name = task ID
 rpa/                    UiPath projects of the three bots (Danial, tests: Kevin)
-docs/                   developer documentation, screenshots, test reports
+docs/                   developer documentation
 ```
 
 ## Conventions
 
 - **Process IDs:** `Process_Order`, `Process_ValueCreation`, `Process_Complaint`, `Process_Recruiting`. No spaces, no special characters.
-- **Task names:** object + verb, exactly one verb, for example "Check credit", "Create delivery note".
+- **Process and task names:** in German. Task names: object + verb, for example "Ware kommissionieren", "Warengrenzwerte prüfen". IDs and variables stay in English.
 - **Task IDs:** `Task_` + short name, for example `Task_CheckCredit`.
 - **Variables:** camelCase in English, for example `customerNumber`, `deliveryDate`.
 - **History:** every process gets a `historyTimeToLive` (for example 30 days), otherwise Camunda rejects the deployment.
@@ -107,12 +107,12 @@ docs/                   developer documentation, screenshots, test reports
 
 | Service | Purpose | Process |
 |---|---|---|
-| GitHub (raw file) | Price list as JSON | Order |
+| GitHub (raw file) | Price list and weather rules as JSON | Order, Value creation |
 | OSRM | Route and travel time | Order, Value creation |
 | Open-Meteo | Weather forecast and historical weather | Value creation, Complaint |
 | Autobahn API | Traffic jams, roadworks, closures | Value creation |
 
-The order process and the complaint process also use Nominatim (address or postcode to coordinates). All services are free and need no API key.
+The order, value creation and complaint processes also use Nominatim (address or postcode to coordinates). All services are free and need no API key.
 
 ## Working with Git
 
