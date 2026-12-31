@@ -1,6 +1,6 @@
 # Entwicklerdokumentation Team 06 · WetterWerk Baustoff-Logistik GmbH
 
-Stand: 27.12.2026. Die Ablauftabellen sind aus den BPMN-Dateien erzeugt, die Angaben zu den Software-Robotern sind ergänzt.
+Stand: 31.12.2026. Die Ablauftabellen sind aus den BPMN-Dateien erzeugt, die Angaben zu den Software-Robotern sind ergänzt.
 
 ## Ausführen
 
@@ -193,6 +193,30 @@ Drei Bots bedienen die Camunda Tasklist über die Oberfläche in Google Chrome. 
 | `Bot3_CreditLimit` | trägt das Kreditlimit ein | Kreditlimit aus Finanztabelle lesen | `rpa/data/Finanztabelle.xlsx` (liest) |
 
 Bot 2 und Bot 3 arbeiten alle offenen Aufgaben ihrer Art ab, höchstens 50 je Lauf. Bot 1 prüft nach jedem Start, ob sich das Formular geschlossen hat, und stoppt sonst mit einer Fehlermeldung. Bot 2 speichert jede Zeile vor dem Abschließen der Aufgabe und überspringt Auftragsnummern, die schon im Journal stehen.
+
+Die Bilder zeigen den Ablauf der Bots in UiPath Studio, jeweils von oben nach unten.
+
+### Bot 1: Instanzen starten
+
+<img src="screenshots/Bot1_StartInstanzen_1.png" width="420" alt="Bot 1: Instanzen starten, Teil 1 von 2">
+
+<img src="screenshots/Bot1_StartInstanzen_2.png" width="420" alt="Bot 1: Instanzen starten, Teil 2 von 2">
+
+### Bot 2: Auftragsjournal
+
+<img src="screenshots/Bot2_Auftragsjournal_1.png" width="420" alt="Bot 2: Auftragsjournal, Teil 1 von 4">
+
+<img src="screenshots/Bot2_Auftragsjournal_2.png" width="420" alt="Bot 2: Auftragsjournal, Teil 2 von 4">
+
+<img src="screenshots/Bot2_Auftragsjournal_3.png" width="420" alt="Bot 2: Auftragsjournal, Teil 3 von 4">
+
+<img src="screenshots/Bot2_Auftragsjournal_4.png" width="420" alt="Bot 2: Auftragsjournal, Teil 4 von 4">
+
+### Bot 3: Kreditlimit
+
+<img src="screenshots/Bot3_Kreditlimit_1.png" width="420" alt="Bot 3: Kreditlimit, Teil 1 von 2">
+
+<img src="screenshots/Bot3_Kreditlimit_2.png" width="420" alt="Bot 3: Kreditlimit, Teil 2 von 2">
 
 ## Externe Dienste
 
